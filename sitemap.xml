@@ -1291,10 +1291,18 @@
 
 <url>
 <loc>https://palermohub.opendatasicilia.it/atlante_pnrr.html</loc>
-<lastmod>2026-11-1</lastmod>
+<lastmod>2026-11-21</lastmod>
 <changefreq>weekly</changefreq>
 <priority>0.8</priority>
 </url>	
+
+<url>
+<loc>https://palermohub.opendatasicilia.it/traffico.html</loc>
+<lastmod>2026-11-28</lastmod>
+<changefreq>weekly</changefreq>
+<priority>0.8</priority>
+</url>
+
 
 <!--- <url>
 <loc>https://palermohub.opendatasicilia.it/xxxx.html</loc>
