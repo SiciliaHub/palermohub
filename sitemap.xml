@@ -1303,6 +1303,14 @@
 <priority>0.8</priority>
 </url>
 
+<url>
+<loc>https://palermohub.opendatasicilia.it/analisi_strade.html</loc>
+<lastmod>2026-12-04</lastmod>
+<changefreq>weekly</changefreq>
+<priority>0.8</priority>
+</url>
+
+
 
 <!--- <url>
 <loc>https://palermohub.opendatasicilia.it/xxxx.html</loc>
