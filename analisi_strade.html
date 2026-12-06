@@ -145,13 +145,22 @@
     <!-- Container per iframe - occupa tutto lo spazio tra header e footer -->
     <div class="iframe-container">
 <iframe id="main-iframe"
-        data-src-originale="https://palermohub.github.io/analisi_strade/"
-        src="workinprogress.html"
+        data-src-originale="workinprogress.html"
+        src="https://palermohub.github.io/analisi_strade/"
         title="Profili altimetrici delle strade e dei sentieri di Palermo"
+        allow="clipboard-write; web-share; fullscreen"
         allowfullscreen
         loading="lazy">
 </iframe>
     </div>
+<script>
+// Link di condivisione: https://palermohub.opendatasicilia.it/analisi_strade.html?v=... porta la vista all'app nell'iframe.
+(function () {
+  var f = document.getElementById('main-iframe'), v = new URLSearchParams(location.search).get('v');
+  if (!f || !v || /workinprogress/.test(f.getAttribute('src') || '')) return;   // con la pagina «work in progress» non c'è nulla da mostrare
+  var u = new URL(f.getAttribute('src'), location.href); u.searchParams.set('v', v); f.src = u.href;
+})();
+</script>
     
     
     <!-- Footer PalermoHub -->
