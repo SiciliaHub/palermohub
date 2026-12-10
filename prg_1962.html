@@ -41,6 +41,8 @@ right:25px;
 z-index: 999;}
 a:link {color: #FF9900;	text-decoration:none;} a:visited {	color: #FF9900;}a:hover {color: #FF9900; text-decoration:underline; }a:active {color: #FF0000; text-decoration:none; }
 
+/* Leaflet 0.7 non limita l'altezza del controllo layer: legenda tagliata senza scroll */
+.leaflet-control-layers-expanded .leaflet-control-layers-list { max-height: calc(100vh - 70px); overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
      </style>
 </head>
 <body>
@@ -85,6 +87,8 @@ var zoniz =L.tileLayer('https://gbvitrano.it/qgis/variante_generale/tiles/zoniz/
 
 
          layerControl.addTo(map);
+         L.DomEvent.disableClickPropagation(layerControl._container);
+         L.DomEvent.disableScrollPropagation(layerControl._container);
          map.on("mousemove", function(e) {
            prg62.setCenter(e.containerPoint.x, e.containerPoint.y);
          }).zoomControl.setPosition("topleft");
