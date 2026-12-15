@@ -2975,5 +2975,19 @@
     ],
     "fonte": "Comune di Palermo",
     "descrizione": "Clicca una strada o un sentiero di Palermo e leggi il suo profilo altimetrico: lunghezza, salita, discesa e pendenza di ogni tratto."
+  },
+  "terre_percorse_fuoco.html": {
+    "titolo": "Catasto delle terre bruciate · Sicilia",
+    "categoria": "Territorio",
+    "territorio": "Sicilia",
+    "autore": "@gbvitrano",
+    "anno": "2026",
+    "tags": [
+      "Catasto incendi",
+      "Vincoli",
+      "Legge 353/2000"
+    ],
+    "fonte": "SIF",
+    "descrizione": "Questo terreno in Sicilia è stato percorso dal fuoco? E quali vincoli possono essere attivi?"
   }
 }
