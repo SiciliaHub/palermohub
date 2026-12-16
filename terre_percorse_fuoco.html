@@ -149,6 +149,16 @@
         allowfullscreen
         loading="lazy">
 </iframe>
+<script>
+// Lo stato della mappa (comune, particella, vista…) sta nell'hash: la pagina lo passa all'iframe.
+(function () {
+    var iframe = document.getElementById('main-iframe');
+    var app = iframe.getAttribute('src');
+    function passa() { iframe.src = app + location.hash; }
+    if (location.hash) passa();
+    window.addEventListener('hashchange', passa);
+})();
+</script>
     </div>
     
     <!-- Footer PalermoHub -->
