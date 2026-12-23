@@ -2989,5 +2989,21 @@
     ],
     "fonte": "SIF",
     "descrizione": "Questo terreno in Sicilia è stato percorso dal fuoco? E quali vincoli possono essere attivi?"
+  },
+  "pioggia_crolli.html": {
+    "titolo": "Palermo in 3D: pioggia e crolli sul Monte Pellegrino",
+    "categoria": "Territorio",
+    "territorio": "Palermo",
+    "autore": "@gbvitrano",
+    "anno": "2026",
+    "tags": [
+      "Pioggia",
+      "allagamenti",
+      "Deflusso",
+      "Crolli",
+      "Caduta massi"
+    ],
+    "fonte": "Regione Sicilia",
+    "descrizione": "Dove va l'acqua quando piove forte, dove potrebbero arrivare i massi e cosa cambia con le barriere paramassi, tre video in 3D"
   }
 }
