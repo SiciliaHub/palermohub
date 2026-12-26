@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="it">
+<head>
+    <meta charset="utf-8">
+    <title>PalermoHub - Statistiche</title>
+    <meta name="viewport" content="initial-scale=1,width=device-width">
+    <meta name="description" content="Statistiche sulle mappe pubblicate su PalermoHub: per anno, tema, territorio e fonte dei dati.">
+    <link rel="shortcut icon" href="favicon.ico">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" crossorigin="anonymous">
+    <link rel="stylesheet" href="lib/css/page.css">
+    <link rel="stylesheet" href="lib/css/template.css">
+    <link rel="stylesheet" href="lib/css/ph-css.css">
+    <style>
+        .stats { max-width: 1100px; margin: 0 auto; --bar: #c26a00; }
+        [data-theme="dark"] .stats { --bar: #e08a1e; }
+        .stats h1 { margin: 0 0 .25rem; }
+        .tiles, .charts { display: grid; gap: 1rem; margin-top: 1rem; }
+        .tiles { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+        .charts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); }
+        .box { background: var(--card-background); border: 1px solid var(--border-color); border-radius: 8px; padding: 1rem; }
+        .box h2 { font-size: 1.05rem; margin: 0 0 .75rem; }
+        .box p { font-size: .8rem; color: var(--text-secondary); margin: .75rem 0 0; }
+        .num { font-size: 2rem; font-weight: 700; display: block; }
+        .wide { grid-column: 1 / -1; }
+        .stats ol { list-style: none; margin: 0; padding: 0; }
+        .rows li { display: grid; grid-template-columns: minmax(90px, 35%) 1fr 3ch; gap: .5rem; align-items: center; font-size: .85rem; padding: 3px 0; }
+        .rows i { display: block; height: 14px; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; }
+        .rows b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+        .cols { display: flex; gap: 2px; height: 240px; }
+        .cols li { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: .75rem; }
+        .cols i { display: block; width: 100%; max-width: 48px; background: var(--bar); border-radius: 4px 4px 0 0; }
+        .cols.small { height: 160px; }
+        .cols.small li { font-size: .65rem; }
+        h3 { font-size: .9rem; margin: .5rem 0; }
+        .multiples { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); }
+        .stats li:hover i { filter: brightness(1.2); }
+        @media (max-width: 600px) { .cols span { writing-mode: vertical-rl; } }
+    </style>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-KHR1GHDRQS"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-KHR1GHDRQS');
+    </script>
+</head>
+<body>
+    <main class="main-content">
+        <div class="stats">
+            <h1>Statistiche</h1>
+            <p id="status" role="status">Caricamento dati…</p>
+            <div class="tiles" id="tiles"></div>
+            <div class="charts">
+                <section class="box wide"><h2>Pubblicazioni per anno</h2><ol class="cols" id="anno"></ol></section>
+                <section class="box wide"><h2>Temi per anno</h2><div class="multiples" id="temi-anno"></div><p>Quota delle pubblicazioni di ogni anno che trattano il tema, per i quattro temi più frequenti. Il 2014 ha una sola pubblicazione.</p></section>
+                <section class="box wide"><h2>Lavori a più autori</h2><ol class="cols small" id="autori-anno"></ol><p>Quota delle pubblicazioni di ogni anno firmate da almeno due persone. Il 2014 ha una sola pubblicazione.</p></section>
+                <section class="box"><h2>Temi più frequenti</h2><ol class="rows" id="categoria"></ol><p>Una pubblicazione può avere più temi.</p></section>
+                <section class="box"><h2>Territori</h2><ol class="rows" id="territorio"></ol></section>
+                <section class="box"><h2>Fonti dei dati</h2><ol class="rows" id="fontedati"></ol><p>Una pubblicazione può avere più fonti.</p></section>
+                <section class="box"><h2>Collaborazioni</h2><ol class="rows" id="collaborazione"></ol><p>Una pubblicazione può avere più autori.</p></section>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js" integrity="sha384-D/t0ZMqQW31H3az8ktEiNb39wyKnS82iFY52QPACM+IjKW3jDUhyIgh2PApRqJZs" crossorigin="anonymous"></script>
+    <script src="lib/js/client/ph-header.js"></script>
+    <script src="lib/js/client/ph-footer.js"></script>
+    <script>
+    // Conta i valori di un campo; i campi multipli sono separati da virgola.
+    function count(rows, field) {
+        const m = new Map();
+        for (const r of rows)
+            for (const v of new Set((r[field] || '').split(',').map(s => s.trim()).filter(Boolean)))
+                m.set(v, (m.get(v) || 0) + 1);
+        return m;
+    }
+
+    function el(tag, text) {
+        const e = document.createElement(tag);
+        if (text !== undefined) e.textContent = text;
+        return e;
+    }
+
+    function chart(id, entries, total, vertical) {
+        const max = Math.max(...entries.map(e => e[1]), 1);
+        document.getElementById(id).replaceChildren(...entries.map(([label, n]) => {
+            const li = el('li'), bar = el('i');
+            li.title = `${label}: ${n} (${Math.round(n / total * 100)}% delle pubblicazioni)`;
+            bar.style[vertical ? 'height' : 'width'] = (n / max * (vertical ? 80 : 100)) + '%';
+            if (vertical) li.append(el('b', n), bar, el('span', label));
+            else { const track = el('div'); track.append(bar); li.append(el('span', label), track, el('b', n)); }
+            return li;
+        }));
+    }
+
+    // Quota annuale (scala fissa 0-100) delle righe che soddisfano il test.
+    function quota(ol, rows, years, test) {
+        ol.replaceChildren(...years.map(y => {
+            const anno = rows.filter(r => (r.anno || '').trim() === y);
+            const n = anno.filter(test).length;
+            const pct = anno.length ? Math.round(n / anno.length * 100) : 0;
+            const li = el('li'), bar = el('i');
+            li.title = `${y}: ${n} su ${anno.length} (${pct}%)`;
+            bar.style.height = pct * 0.75 + '%';
+            li.append(el('b', pct + '%'), bar, el('span', y.slice(2)));
+            return li;
+        }));
+    }
+
+    const primi = (m, n = 10) => [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n);
+
+    Papa.parse('dati-palermo-hub/palermo-hub.csv', {
+        download: true, header: true, skipEmptyLines: true,
+        complete: ({ data }) => {
+            const rows = data.filter(r => (r.titolo || '').trim());
+            const by = f => count(rows, f);
+
+            const tiles = [['Pubblicazioni', rows.length], ['Temi', by('categoria').size],
+                           ['Fonti', by('fontedati').size], ['Collaboratori', by('collaborazione').size]];
+            document.getElementById('tiles').replaceChildren(...tiles.map(([label, n]) => {
+                const d = el('div'); d.className = 'box';
+                d.append(el('span', n), el('span', label));
+                d.firstChild.className = 'num';
+                return d;
+            }));
+
+            // Anni senza pubblicazioni restano visibili con 0.
+            const anni = by('anno');
+            const years = [...anni.keys()].map(Number).filter(Boolean);
+            const serie = [];
+            for (let y = Math.min(...years); y <= Math.max(...years); y++) serie.push([String(y), anni.get(String(y)) || 0]);
+            chart('anno', serie, rows.length, true);
+
+            const anniTutti = serie.map(([y]) => y);
+            document.getElementById('temi-anno').replaceChildren(...primi(by('categoria'), 4).map(([tema]) => {
+                const box = el('div'), ol = el('ol');
+                ol.className = 'cols small';
+                quota(ol, rows, anniTutti, r => (r.categoria || '').split(',').some(t => t.trim() === tema));
+                box.append(el('h3', tema), ol);
+                return box;
+            }));
+            quota(document.getElementById('autori-anno'), rows, anniTutti,
+                  r => (r.collaborazione || '').split(',').filter(t => t.trim()).length > 1);
+
+            for (const f of ['categoria', 'territorio', 'fontedati', 'collaborazione']) chart(f, primi(by(f)), rows.length);
+            document.getElementById('status').textContent = `${rows.length} pubblicazioni, dati letti da palermo-hub.csv.`;
+        },
+        error: () => { document.getElementById('status').textContent = 'Impossibile caricare i dati.'; }
+    });
+    </script>
+</body>
+</html>

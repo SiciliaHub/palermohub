@@ -28,12 +28,16 @@
   gtag('config', 'G-KHR1GHDRQS');
 </script>
         <title>Cittadini stranieri residenti a Palermo - 2018</title>
-    </head>
+    <style>.leaflet-control-container{position:relative;z-index:5000}</style>
+</head>
     <body>
         <div id="map">
         </div>
         <script src="js/qgis2web_expressions.js"></script>
         <script src="js/leaflet.js"></script>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
         <script src="js/leaflet.rotatedMarker.js"></script>
         <script src="js/leaflet.pattern.js"></script>
         <script src="js/leaflet-hash.js"></script>
@@ -52,10 +56,7 @@
         var bounds_group = new L.featureGroup([]);
         function setBounds() {
         }
-        var layer_DarkMatterretina_0 = L.tileLayer('https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png', {
-            opacity: 1.0,
-            attribution: '<a href="https://cartodb.com/basemaps/">Map tiles by CartoDB, under CC BY 3.0. Data by OpenStreetMap, under ODbL.</a>',
-        });
+        var layer_DarkMatterretina_0 = L.maplibreGL({style: 'https://tiles.openfreemap.org/styles/positron', attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> © OpenStreetMap contributors'});
         layer_DarkMatterretina_0;
         map.addLayer(layer_DarkMatterretina_0);
         function pop_Circoscrizioni_Palermo_ISTAT_wgs_84_1(feature, layer) {

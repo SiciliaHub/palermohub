@@ -128,6 +128,7 @@
 <script src="https://siciliahub.github.io/mappe/palermo_hub/data/osm_confine_palermo_epsg_3004_0.js"></script>
  <script src="stranieri_residenti_dot/data/ISTATUPL_1.js"></script>
 
+<style>.leaflet-control-container{position:relative;z-index:5000}</style>
 </head>
 
 <body>
@@ -137,7 +138,7 @@
 <header>
      <div data-includeHTML="menu.html"></div>
       <!-- breadcrumbs --> 
-<div id="vn-info"><i class="fa fa-map-o" aria-hidden="true"></i>&nbsp;<a href="#" title="Stranieri residenti a Milano aggregati per cittadinanza e quartieri" target="_parent"><strong>Stranieri residenti a Milano - 2018</ strong></a> <br>
+<div id="vn-info"><i class="fa fa-map-o" aria-hidden="true"></i>&nbsp;<a href="#" title="Stranieri residenti a Milano aggregati per cittadinanza e quartieri" target="_parent"><strong>Stranieri residenti a Milano - 2018</strong></a> <br>
   </div>
 	 <script>
 $(document).ready(function(){
@@ -358,13 +359,11 @@ function openFreeMapPositron() {
 	return l;
 }
 var basemaps = [ 
-L.tileLayer('https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png', {attribution: 'Map tiles by CartoDB, under CC BY 3.0. Data by OpenStreetMap, under ODbL.',
-				minZoom: 12,  maxZoom: 14, maxNativeZoom: 14, label: 'OSM Dark Retina'}),
+openFreeMapPositron(),
 
 L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {attribution: 'Source: Google Satellite - Map data ©2015 Google',
 				minZoom: 12,  maxZoom: 14, maxNativeZoom: 14, label: 'Google Satellite'}),
 
-openFreeMapPositron(),
 ];
 
 <!-- Sposta il popup/mappa in base alle coordinate -->	

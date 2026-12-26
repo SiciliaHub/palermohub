@@ -923,7 +923,7 @@
     "fonte": "onData",
     "descrizione": "Incidenza cumulativa settimanale dei contagi Ricoverati e posti letto in terapia intensiva"
   },
-  "https://exp.ixmaps.com.s3-website-eu-west-1.amazonaws.com/ixmaps/app/Elezioni%202018/index_2018_maps.html": {
+  "https://s3-eu-west-1.amazonaws.com/exp.ixmaps.com/ixmaps/app/Elezioni%202018/index_2018_maps.html": {
     "titolo": "Elezioni Politiche 2018",
     "categoria": "Politica",
     "territorio": "Italia",
@@ -937,7 +937,7 @@
     "fonte": "onData",
     "descrizione": "Il voto elettorale come non l'avete mai visto"
   },
-  "https://exp.ixmaps.com.s3-website-eu-west-1.amazonaws.com/ixmaps/app/ISTAT/index_rischi_explorer_cratere.html": {
+  "https://s3-eu-west-1.amazonaws.com/exp.ixmaps.com/ixmaps/app/ISTAT/index_rischi_explorer_cratere.html": {
     "titolo": "Mappa dei rischi dei comuni Italiani",
     "categoria": "Ambiente",
     "territorio": "Italia",
@@ -1106,7 +1106,7 @@
     "fonte": "Agenzia delle Entrate",
     "descrizione": "C’è uno strumento online, semplice e gratuito, che permette di vedere — con i propri occhi — come stanno andando i lavori sull’Anagrafe Nazionale dei Numeri Civici Stradali Urbani. Si chiama Analisi N"
   },
-  "https://public.ixmaps.com.s3-website-eu-west-1.amazonaws.com/stage/app/Istat_basi_territoriali/Censimento_OnePage/index.html": {
+  "https://s3-eu-west-1.amazonaws.com/public.ixmaps.com/stage/app/Istat_basi_territoriali/Censimento_OnePage/index.html": {
     "titolo": "OPEN Censimenti - Palermo",
     "categoria": "Demografia",
     "territorio": "Italia",
@@ -2032,7 +2032,7 @@
     "fonte": "Comune di Palermo",
     "descrizione": "Segnalazioni incidenti real time del Comando Polizia Municipale di Palermo da Novembre 2016"
   },
-  "https://projects.ixmaps.com.s3-website-eu-west-1.amazonaws.com/Palermo_Incidenti/app/Palermo_Incidenti/index_2016_full.html": {
+  "https://s3-eu-west-1.amazonaws.com/projects.ixmaps.com/Palermo_Incidenti/app/Palermo_Incidenti/index_2016_full.html": {
     "titolo": "Mappa dinamica - Realizzata da Guenter Richter",
     "categoria": "Mobilità",
     "territorio": "Palermo",

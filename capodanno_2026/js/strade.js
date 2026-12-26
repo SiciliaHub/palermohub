@@ -28,12 +28,12 @@
             maxBoundsViscosity: 1.0  // 1.0 = bounds rigidi, 0.0 = bounds morbidi
         }).setView(centerPalermo, 16);
 
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-            attribution: '© OpenStreetMap © CARTO - Rielaborazione dati: @opendatasicilia - @gbvitrano',
-            subdomains: 'abcd',
-			minZoom: 14,
-            maxZoom: 20
+        L.maplibreGL({
+            style: 'https://tiles.openfreemap.org/styles/positron',
+            attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> © OpenStreetMap contributors - Rielaborazione dati: @opendatasicilia - @gbvitrano'
         }).addTo(map);
+        map.setMinZoom(14);
+        map.setMaxZoom(20);
 
         // Aggiungi funzionalità hash per condividere posizione mappa via URL
         const hash = new L.Hash(map);

@@ -140,24 +140,7 @@ maplibregl.addProtocol('pmtiles', protocol.tile.bind(protocol));
 // --- Map ---
 const map = new maplibregl.Map({
   container: 'map',
-  style: {
-    version: 8,
-    glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
-    sources: {
-      'carto-dark': {
-        type: 'raster',
-        tiles: [
-          'https://a.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png',
-          'https://b.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png',
-          'https://c.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png',
-          'https://d.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png',
-        ],
-        tileSize: 256,
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/">CARTO</a>',
-      },
-    },
-    layers: [{ id: 'carto-dark', type: 'raster', source: 'carto-dark' }],
-  },
+  style: 'https://tiles.openfreemap.org/styles/positron',
   center: [13.3265, 38.135],
   zoom: 11,
   minZoom: 11,
@@ -285,48 +268,10 @@ map.on('load', () => {
     paint: { 'line-color': '#fdb434', 'line-width': 1.5 },
   });
 
-  // --- Etichette CartoDB sopra tutto ---
-  map.addSource('carto-labels', {
-    type: 'raster',
-    tiles: [
-      'https://a.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png',
-      'https://b.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png',
-    ],
-    tileSize: 256,
-  });
-  map.addLayer({ id: 'carto-labels', type: 'raster', source: 'carto-labels' });
 
-  // Source/layer CartoDB light — per theme switch
-  map.addSource('carto-light', {
-    type: 'raster',
-    tiles: [
-      'https://a.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',
-      'https://b.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',
-    ],
-    tileSize: 256,
-  });
-  map.addLayer(
-    { id: 'carto-light', type: 'raster', source: 'carto-light', layout: { visibility: 'none' } },
-    'sezioni-biv'
-  );
-  map.addSource('carto-labels-light', {
-    type: 'raster',
-    tiles: [
-      'https://a.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png',
-      'https://b.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png',
-    ],
-    tileSize: 256,
-  });
-  map.addLayer({ id: 'carto-labels-light', type: 'raster', source: 'carto-labels-light', layout: { visibility: 'none' } });
 
-  // Applica tema salvato ai layer basemap
-  const _t = localStorage.getItem('anncus-theme');
-  if (_t === 'light') {
-    map.setLayoutProperty('carto-dark',         'visibility', 'none');
-    map.setLayoutProperty('carto-light',        'visibility', 'visible');
-    map.setLayoutProperty('carto-labels',       'visibility', 'none');
-    map.setLayoutProperty('carto-labels-light', 'visibility', 'visible');
-  }
+  // etichette dello sfondo sopra i dati
+  map.getStyle().layers.filter(l => l.source === 'openmaptiles' && l.type === 'symbol').forEach(l => map.moveLayer(l.id));
 
   setupHover();
   applyFilters();
@@ -590,12 +535,6 @@ const btnTheme = document.getElementById('btn-theme');
 function applyTheme(dark) {
   document.body.classList.toggle('dark', dark);
   btnTheme.title = dark ? 'Tema chiaro' : 'Tema scuro';
-  if (map.getLayer('carto-light')) {
-    map.setLayoutProperty('carto-dark',         'visibility', dark ? 'visible' : 'none');
-    map.setLayoutProperty('carto-light',        'visibility', dark ? 'none'    : 'visible');
-    map.setLayoutProperty('carto-labels',       'visibility', dark ? 'visible' : 'none');
-    map.setLayoutProperty('carto-labels-light', 'visibility', dark ? 'none'    : 'visible');
-  }
   localStorage.setItem('anncus-theme', dark ? 'dark' : 'light');
 }
 

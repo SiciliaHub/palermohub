@@ -131,6 +131,7 @@ a:link {color: #FF9900;	text-decoration:none;} a:visited {	color: #FF9900;}a:hov
 <script src="https://siciliahub.github.io/mappe/palermo_hub/data/osm_confine_palermo_epsg_3004_0.js"></script>
  <script src="stranieri_residenti_dot/data/ISTATUPL_1.js"></script>
 
+<style>.leaflet-control-container{position:relative;z-index:5000}</style>
 </head>
 
 <body>
@@ -140,7 +141,7 @@ a:link {color: #FF9900;	text-decoration:none;} a:visited {	color: #FF9900;}a:hov
 <header>
      <div data-includeHTML="menu.html"></div>
       <!-- breadcrumbs --> 
-<div id="vn-info"><i class="fa fa-map-o" aria-hidden="true"></i>&nbsp;<a href="stranieri_residenti_suregions.html" title="Stranieri residenti a Palermo aggregati per Circoscrizioni e Subregions - 2018" target="_parent"><strong>Stranieri residenti a Palermo aggregati per Circoscrizioni e Subregions - 2018</ strong></a> <br>  <i class="fa fa-map-o" aria-hidden="true"></i>&nbsp;<a href="stranieri_residenti_subregions_dot_2020.html" title="Palermo, popolazione residente per cittadinanza, UPL , Quartiere e Circoscrizione - 2020" target="_parent"><strong>Palermo, popolazione residente per cittadinanza, UPL , Quartiere e Circoscrizione - 2020</ strong></a>
+<div id="vn-info"><i class="fa fa-map-o" aria-hidden="true"></i>&nbsp;<a href="stranieri_residenti_suregions.html" title="Stranieri residenti a Palermo aggregati per Circoscrizioni e Subregions - 2018" target="_parent"><strong>Stranieri residenti a Palermo aggregati per Circoscrizioni e Subregions - 2018</strong></a> <br>  <i class="fa fa-map-o" aria-hidden="true"></i>&nbsp;<a href="stranieri_residenti_subregions_dot_2020.html" title="Palermo, popolazione residente per cittadinanza, UPL , Quartiere e Circoscrizione - 2020" target="_parent"><strong>Palermo, popolazione residente per cittadinanza, UPL , Quartiere e Circoscrizione - 2020</strong></a>
   </div>
 	 <script>
 $(document).ready(function(){
@@ -364,13 +365,11 @@ function openFreeMapPositron() {
 	return l;
 }
 var basemaps = [ 
-L.tileLayer('https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png', {attribution: 'Map tiles by CartoDB, under CC BY 3.0. Data by OpenStreetMap, under ODbL.',
-				minZoom: 12,  maxZoom: 14, maxNativeZoom: 14, label: 'OSM Dark Retina'}),
+openFreeMapPositron(),
 
 L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {attribution: 'Source: Google Satellite - Map data ©2015 Google',
 				minZoom: 12,  maxZoom: 14, maxNativeZoom: 14, label: 'Google Satellite'}),
 
-openFreeMapPositron(),
 ];
 
 <!-- Sposta il popup/mappa in base alle coordinate -->	
@@ -617,8 +616,6 @@ L.control.layers(baseMaps,{'<span class="legenda">&nbsp;&nbsp;&nbsp;Stranieri Re
 <img src="lib/images/ods_b.svg" alt="opendatasicilia" width="80" border="0" title="opendatasicilia.it"></a></div>  
 <!-- beta version    
  <div id="beta"><img src="legend/beta.png" width="80" title="beta version" alt="beta version"></a></div> --> 
-   <!-- Go to www.addthis.com/dashboard to customize your tools --> 
-<script type="text/javascript" src="//s7.addthis.com/js/300/addthis_widget.js#pubid=ra-5b56cbd38a5ba708"></script>
 <!-- Inclusione header e footer PalermoHub -->
 <link rel="stylesheet" href="lib/css/ph-css.css">
     <script src="lib/js/client/ph-header.js"></script>

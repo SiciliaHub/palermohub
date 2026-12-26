@@ -83,7 +83,7 @@
 <header>
      <div data-includeHTML="menu.html"></div>
       <!-- breadcrumbs --> 
-<div id="vn-info"><i class="fa fa-map-o" aria-hidden="true"></i>&nbsp;<a href="stranieri_residenti_suregions.html" title="Stranieri residenti a Palermo aggregati per Circoscrizioni e Subregions - 2018" target="_parent"><strong>Stranieri residenti a Palermo aggregati per Circoscrizioni e Subregions - 2018</ strong></a> <br><i class="fa fa-map-o" aria-hidden="true"></i>&nbsp;<a href="stranieri_residenti_subregions_dot.html" title="Palermo, popolazione residente per cittadinanza, UPL , Quartiere e Circoscrizione - 2018 Mappa a densità di punti (official data)" target="_parent"><strong>Palermo, popolazione residente per cittadinanza, UPL , Quartiere e Circoscrizione - 2018</strong></a><br>
+<div id="vn-info"><i class="fa fa-map-o" aria-hidden="true"></i>&nbsp;<a href="stranieri_residenti_suregions.html" title="Stranieri residenti a Palermo aggregati per Circoscrizioni e Subregions - 2018" target="_parent"><strong>Stranieri residenti a Palermo aggregati per Circoscrizioni e Subregions - 2018</strong></a> <br><i class="fa fa-map-o" aria-hidden="true"></i>&nbsp;<a href="stranieri_residenti_subregions_dot.html" title="Palermo, popolazione residente per cittadinanza, UPL , Quartiere e Circoscrizione - 2018 Mappa a densità di punti (official data)" target="_parent"><strong>Palermo, popolazione residente per cittadinanza, UPL , Quartiere e Circoscrizione - 2018</strong></a><br>
     </div>
  <script>
 $(document).ready(function(){
@@ -333,9 +333,9 @@ var credctrl = L.controlCredits({
 
 
 		
-L.tileLayer('https://a.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}@2x.png', {
-          attribution: '<a href="https://cartodb.com/basemaps/">Map tiles by CartoDB, under CC BY 3.0. Data by OpenStreetMap, under ODbL.</a>',
-		  minZoom: 12, maxZoom: 15, label: 'Dark Matter [no labels] (retina)',
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap contributors',
+		  minZoom: 12, maxZoom: 15, label: 'OpenStreetMap',
 		  });
 		  
 		<!-- mappa cartodb --> 
@@ -371,8 +371,6 @@ L.tileLayer('https://a.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}@2x.png', 
    </script>
 		
 		</div>  
-		   <!-- Go to www.addthis.com/dashboard to customize your tools --> 
-<script type="text/javascript" src="//s7.addthis.com/js/300/addthis_widget.js#pubid=ra-5b56cbd38a5ba708"></script>
   <!-- Inclusione header e footer PalermoHub -->
 <link rel="stylesheet" href="lib/css/ph-css.css">
     <script src="lib/js/client/ph-header.js"></script>

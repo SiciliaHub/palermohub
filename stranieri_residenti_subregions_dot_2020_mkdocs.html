@@ -136,7 +136,8 @@
 <!-- <link href="https://maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.0.1/dist/leaflet.css" /> -->
    
-  </head>
+  <style>.leaflet-control-container{position:relative;z-index:5000}</style>
+</head>
 
 <body>
 	  
@@ -446,19 +447,9 @@ function openFreeMapPositron() {
 	return l;
 }
 var basemaps = [ 
-L.tileLayer('https://a.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}@2x.png', {
-          attribution: '<a href="https://cartodb.com/basemaps/">Map tiles by CartoDB, under CC BY 3.0. Data by OpenStreetMap, under ODbL.</a>',
-		  minZoom: 11, maxZoom: 14, label: 'Dark Matter [no labels]',
-		 //  iconURL: 'legend/basemap/cartodb.png'
-		 }),
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: '© OpenStreetMap contributors', minZoom: 11, maxZoom: 15, label: 'OpenStreetMap'}),
 		 
-		 L.tileLayer('https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png', {
-          attribution: '<a href="https://cartodb.com/basemaps/">Map tiles by CartoDB, under CC BY 3.0. Data by OpenStreetMap, under ODbL.</a>',
-		  minZoom: 11, maxZoom: 14, label: 'Dark Matter',
-		 //  iconURL: 'legend/basemap/cartodb.png'
-		 }),
 
-openFreeMapPositron(),
 
   L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
   attribution: 'Source: Google Satellite - Map data ©2022 Google',
@@ -506,8 +497,6 @@ openFreeMapPositron(),
     </script>
 		
 		</div>  
-		   <!-- Go to www.addthis.com/dashboard to customize your tools --> 
-<script type="text/javascript" src="//s7.addthis.com/js/300/addthis_widget.js#pubid=ra-5b56cbd38a5ba708"></script>
   <!-- Inclusione header e footer PalermoHub -->
 <link rel="stylesheet" href="lib/css/ph-css.css">
     <script src="lib/js/client/ph-header.js"></script>

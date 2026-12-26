@@ -79,23 +79,6 @@ const tipologiaNames = {
 // Basemap styles
 // âœ… Basemap styles SENZA glyphs (evita errori di caricamento font)
 const basemapStyles = {
-    'carto-dark': {
-        version: 8,
-		glyphs: 'https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=BZTlvCzEgnATtZxkip69', // âœ… Font gratuiti       
-	   sources: {
-            'carto': {
-                type: 'raster',
-                tiles: ['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'],
-                tileSize: 256,
-                attribution: '© CARTO | <a href="https://www.dati.gov.it/view-dataset?Cerca=incidenti+palermo" target="_blank">Fonte Dati: dati.gov.it</a> - Rielaborazione: <a href="https://www.linkedin.com/in/gbvitrano/" target="_blank">@gbvitrano</a> - <a href="http://opendatasicilia.it/" target="_blank">opendatasicilia.it</a>'
-            }
-        },
-        layers: [{
-            id: 'carto',
-            type: 'raster',
-            source: 'carto'
-        }]
-    },
     'osm': {
         version: 8,
 		glyphs: 'https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=BZTlvCzEgnATtZxkip69', // âœ… Font gratuiti
@@ -130,23 +113,7 @@ const basemapStyles = {
             source: 'satellite'
         }]
     },
-    'carto-light': {
-        version: 8,
-		glyphs: 'https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=BZTlvCzEgnATtZxkip69', // âœ… Font gratuiti
-        sources: {
-            'carto': {
-                type: 'raster',
-                tiles: ['https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png'],
-                tileSize: 256,
-                attribution: '© CARTO | <a href="https://www.dati.gov.it/view-dataset?Cerca=incidenti+palermo" target="_blank">Fonte Dati: dati.gov.it</a> - Rielaborazione: <a href="https://www.linkedin.com/in/gbvitrano/" target="_blank">@gbvitrano</a> - <a href="http://opendatasicilia.it/" target="_blank">opendatasicilia.it</a>'
-            }
-        },
-        layers: [{
-            id: 'carto',
-            type: 'raster',
-            source: 'carto'
-        }]
-    }
+    'carto-light': 'https://tiles.openfreemap.org/styles/positron'
 };
 
 const filterConfig = {
@@ -1777,6 +1744,7 @@ function initMap() {
     map = new maplibregl.Map({
         container: 'map',
         style: basemapStyles['carto-light'],
+        attributionControl: { customAttribution: '<a href="https://www.dati.gov.it/view-dataset?Cerca=incidenti+palermo" target="_blank">Fonte Dati: dati.gov.it</a> - Rielaborazione: @gbvitrano - opendatasicilia.it' },
         center: [13.3423, 38.1451],
         zoom: 11.65,
         minZoom: 9,
@@ -2057,7 +2025,7 @@ paint: {
         filter: ['has', 'point_count'],
         layout: {
             'text-field': ['get', 'point_count'],
-            'text-font': ['Open Sans Bold', 'Titillium Web Unicode MS Bold'],
+            'text-font': ['Noto Sans Bold'],
             'text-size': [
                 'interpolate',
                 ['linear'],
@@ -2214,7 +2182,7 @@ function changeBasemap() {
     
     map.setStyle(basemapStyles[selectedStyle]);
     
-    map.once('styledata', () => {
+    map.once('idle', () => {
         map.jumpTo({
             center: currentCenter,
             zoom: currentZoom,

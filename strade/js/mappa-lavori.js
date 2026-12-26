@@ -1,5 +1,5 @@
 const PALERMO_CENTER = [13.350, 38.121];
-const BASE_STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
+const BASE_STYLE = "https://tiles.openfreemap.org/styles/positron";
 
 const map = new maplibregl.Map({
     container: "map",

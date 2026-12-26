@@ -109,14 +109,15 @@
 <!-- <link href="https://maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.0.1/dist/leaflet.css" /> -->
    
-  </head>
+  <style>.leaflet-control-container{position:relative;z-index:5000}</style>
+</head>
 
 <body>
  <!-- header -->    
 <header>
      <div data-includeHTML="menu.html"></div>
       <!-- breadcrumbs --> 
-<div id="vn-info"><i class="fa fa-map-o" aria-hidden="true"></i>&nbsp;<a href="stranieri_residenti_suregions.html" title="Stranieri residenti a Palermo aggregati per Circoscrizioni e Subregions - 2018" target="_parent"><strong>Stranieri residenti a Palermo aggregati per Circoscrizioni e Subregions - 2018</ strong></a> <br><i class="fa fa-map-o" aria-hidden="true"></i>&nbsp;<a href="stranieri_residenti_subregions_dot.html" title="Palermo, popolazione residente per cittadinanza, UPL , Quartiere e Circoscrizione - 2018 Mappa a densità di punti (official data)" target="_parent"><strong>Palermo, popolazione residente per cittadinanza, UPL , Quartiere e Circoscrizione - 2018</strong></a><br>
+<div id="vn-info"><i class="fa fa-map-o" aria-hidden="true"></i>&nbsp;<a href="stranieri_residenti_suregions.html" title="Stranieri residenti a Palermo aggregati per Circoscrizioni e Subregions - 2018" target="_parent"><strong>Stranieri residenti a Palermo aggregati per Circoscrizioni e Subregions - 2018</strong></a> <br><i class="fa fa-map-o" aria-hidden="true"></i>&nbsp;<a href="stranieri_residenti_subregions_dot.html" title="Palermo, popolazione residente per cittadinanza, UPL , Quartiere e Circoscrizione - 2018 Mappa a densità di punti (official data)" target="_parent"><strong>Palermo, popolazione residente per cittadinanza, UPL , Quartiere e Circoscrizione - 2018</strong></a><br>
     </div>
  <script>
 $(document).ready(function(){
@@ -362,7 +363,7 @@ Siamo un gruppo di cittadini con diverse storie, competenze, professioni. Siamo 
 <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>  
   <!-- script automatico mobile/desktop --> 
 <script> if (screen && screen.width < 737) { document.write('<script type="text/javascript" src="lib/js/graphicscale/Leaflet_GraphicScale_min_mobile_carto.js"><\/script>'); } </script>
-<script> if (screen && screen.width > 738) { document.write('<script type="text/javascript" src="lib/js/graphicscale/Leaflet_GraphicScale_min_carto.js"><\/script>'); } </script> 
+<script> if (screen && screen.width > 738) { document.write('<script type="text/javascript" src="lib/js/graphicscale/Leaflet_GraphicScale_min.js"><\/script>'); } </script> 
 
       <script>
       var selectedLayer;
@@ -435,19 +436,9 @@ function openFreeMapPositron() {
 	return l;
 }
 var basemaps = [ 
-L.tileLayer('https://a.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}@2x.png', {
-          attribution: '<a href="https://cartodb.com/basemaps/">Map tiles by CartoDB, under CC BY 3.0. Data by OpenStreetMap, under ODbL.</a>',
-		  minZoom: 11, maxZoom: 15, label: 'Dark Matter [no labels]',
-		 //  iconURL: 'legend/basemap/cartodb.png'
-		 }),
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: '© OpenStreetMap contributors', minZoom: 11, maxZoom: 15, label: 'OpenStreetMap'}),
 		 
-		 L.tileLayer('https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png', {
-          attribution: '<a href="https://cartodb.com/basemaps/">Map tiles by CartoDB, under CC BY 3.0. Data by OpenStreetMap, under ODbL.</a>',
-		  minZoom: 11, maxZoom: 15, label: 'Dark Matter',
-		 //  iconURL: 'legend/basemap/cartodb.png'
-		 }),
 
-openFreeMapPositron(),
 
   L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
   attribution: 'Source: Google Satellite - Map data ©2022 Google',
@@ -495,8 +486,6 @@ openFreeMapPositron(),
     </script>
 		
 		</div>  
-		   <!-- Go to www.addthis.com/dashboard to customize your tools --> 
-<script type="text/javascript" src="//s7.addthis.com/js/300/addthis_widget.js#pubid=ra-5b56cbd38a5ba708"></script>
   <!-- Inclusione header e footer PalermoHub -->
 <link rel="stylesheet" href="lib/css/ph-css.css">
     <script src="lib/js/client/ph-header.js"></script>
