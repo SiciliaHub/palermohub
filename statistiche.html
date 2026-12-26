@@ -23,6 +23,18 @@
         .num { font-size: 2rem; font-weight: 700; display: block; }
         .wide { grid-column: 1 / -1; }
         .stats ol { list-style: none; margin: 0; padding: 0; }
+        .stats li { position: relative; }
+        .stats li a { transform: none !important; color: inherit; text-decoration: none; font-weight: inherit; }
+        .stats li a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+        .stats li a:focus-visible::after, .stats td a:focus-visible { outline: 2px solid var(--bar); }
+        .sintesi { margin-top: 1rem; }
+        .sintesi ul { margin: 0; padding-left: 1.2rem; }
+        .scroll { overflow-x: auto; }
+        .stats table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+        .stats th, .stats td { border: 2px solid transparent; padding: 0; text-align: center; font-variant-numeric: tabular-nums; }
+        .stats th { padding: .3rem; font-weight: 600; }
+        .stats tbody th { text-align: left; font-weight: 400; }
+        .stats td a, .stats td span { display: block; padding: .4rem; color: inherit; text-decoration: none; font-weight: inherit; }
         .rows li { display: grid; grid-template-columns: minmax(90px, 35%) 1fr 3ch; gap: .5rem; align-items: center; font-size: .85rem; padding: 3px 0; }
         .rows i { display: block; height: 14px; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; }
         .rows b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -32,9 +44,10 @@
         .cols.small { height: 160px; }
         .cols.small li { font-size: .65rem; }
         h3 { font-size: .9rem; margin: .5rem 0; }
+        @media (max-width: 768px) { .stats h1 { padding-top: 2.5rem; } }
         .multiples { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); }
         .stats li:hover i { filter: brightness(1.2); }
-        @media (max-width: 600px) { .cols span { writing-mode: vertical-rl; } }
+        @media (max-width: 600px) { .cols span, .cols li a { writing-mode: vertical-rl; } }
     </style>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-KHR1GHDRQS"></script>
     <script>
@@ -50,6 +63,7 @@
             <h1>Statistiche</h1>
             <p id="status" role="status">Caricamento dati…</p>
             <div class="tiles" id="tiles"></div>
+            <section class="box sintesi"><h2>In breve</h2><ul id="sintesi"></ul><p>I numeri sono ricalcolati a ogni apertura dall'elenco delle pubblicazioni. Barre e celle aprono l'elenco filtrato, tranne quelle dei lavori a più autori.</p></section>
             <div class="charts">
                 <section class="box wide"><h2>Pubblicazioni per anno</h2><ol class="cols" id="anno"></ol></section>
                 <section class="box wide"><h2>Temi per anno</h2><div class="multiples" id="temi-anno"></div><p>Quota delle pubblicazioni di ogni anno che trattano il tema, per i quattro temi più frequenti. Il 2014 ha una sola pubblicazione.</p></section>
@@ -58,6 +72,7 @@
                 <section class="box"><h2>Territori</h2><ol class="rows" id="territorio"></ol></section>
                 <section class="box"><h2>Fonti dei dati</h2><ol class="rows" id="fontedati"></ol><p>Una pubblicazione può avere più fonti.</p></section>
                 <section class="box"><h2>Collaborazioni</h2><ol class="rows" id="collaborazione"></ol><p>Una pubblicazione può avere più autori.</p></section>
+                <section class="box wide"><h2>Quali fonti alimentano quali temi</h2><div class="scroll"><table id="fonti-temi"></table></div><p>Numero di pubblicazioni per le sei fonti e i sei temi più frequenti. Il colore indica la quota sul totale della fonte; una pubblicazione può comparire in più celle.</p></section>
             </div>
         </div>
     </main>
@@ -66,13 +81,22 @@
     <script src="lib/js/client/ph-header.js"></script>
     <script src="lib/js/client/ph-footer.js"></script>
     <script>
-    // Conta i valori di un campo; i campi multipli sono separati da virgola.
+    // I campi multipli sono separati da virgola.
+    const voci = (r, field) => (r[field] || '').split(',').map(s => s.trim()).filter(Boolean);
+    const ha = (r, field, valore) => voci(r, field).some(v => v.toLowerCase() === valore.toLowerCase());
+
+    // Conta le pubblicazioni per valore, senza distinguere maiuscole e minuscole
+    // (COPERNICUS = Copernicus). L'etichetta è la grafia più usata.
     function count(rows, field) {
         const m = new Map();
         for (const r of rows)
-            for (const v of new Set((r[field] || '').split(',').map(s => s.trim()).filter(Boolean)))
-                m.set(v, (m.get(v) || 0) + 1);
-        return m;
+            for (const [k, v] of new Map(voci(r, field).map(v => [v.toLowerCase(), v]))) {
+                const e = m.get(k) || { n: 0, grafie: new Map() };
+                e.n++;
+                e.grafie.set(v, (e.grafie.get(v) || 0) + 1);
+                m.set(k, e);
+            }
+        return new Map([...m.values()].map(e => [[...e.grafie].sort((a, b) => b[1] - a[1])[0][0], e.n]));
     }
 
     function el(tag, text) {
@@ -81,20 +105,31 @@
         return e;
     }
 
-    function chart(id, entries, total, vertical) {
+    // Link alla home con i filtri indicati; senza parametri resta un semplice testo.
+    function link(text, params, titolo) {
+        if (!params) return el('span', text);
+        const a = el('a', text);
+        a.href = 'index.html?' + new URLSearchParams(params);
+        a.title = titolo;
+        a.setAttribute('aria-label', titolo);
+        return a;
+    }
+
+    function chart(id, entries, total, vertical, param) {
         const max = Math.max(...entries.map(e => e[1]), 1);
         document.getElementById(id).replaceChildren(...entries.map(([label, n]) => {
             const li = el('li'), bar = el('i');
             li.title = `${label}: ${n} (${Math.round(n / total * 100)}% delle pubblicazioni)`;
             bar.style[vertical ? 'height' : 'width'] = (n / max * (vertical ? 80 : 100)) + '%';
-            if (vertical) li.append(el('b', n), bar, el('span', label));
-            else { const track = el('div'); track.append(bar); li.append(el('span', label), track, el('b', n)); }
+            const nome = link(label, n && { [param]: label }, li.title);
+            if (vertical) li.append(el('b', n), bar, nome);
+            else { const track = el('div'); track.append(bar); li.append(nome, track, el('b', n)); }
             return li;
         }));
     }
 
     // Quota annuale (scala fissa 0-100) delle righe che soddisfano il test.
-    function quota(ol, rows, years, test) {
+    function quota(ol, rows, years, test, filtri) {
         ol.replaceChildren(...years.map(y => {
             const anno = rows.filter(r => (r.anno || '').trim() === y);
             const n = anno.filter(test).length;
@@ -102,12 +137,36 @@
             const li = el('li'), bar = el('i');
             li.title = `${y}: ${n} su ${anno.length} (${pct}%)`;
             bar.style.height = pct * 0.75 + '%';
-            li.append(el('b', pct + '%'), bar, el('span', y.slice(2)));
+            li.append(el('b', pct + '%'), bar, link(y.slice(2), n && filtri && { ...filtri, anno: y }, li.title));
             return li;
         }));
     }
 
     const primi = (m, n = 10) => [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n);
+
+    // Frasi di lettura, calcolate sui dati: confrontano periodi, non singoli anni.
+    function sintesi(rows, anni, by) {
+        const quotaDi = (lista, test) => lista.length ? Math.round(lista.filter(test).length / lista.length * 100) : 0;
+        const [tema, nTema] = primi(by('categoria'), 1)[0];
+        const [fonte, nFonte] = primi(by('fontedati'), 1)[0];
+        const [luogo, nLuogo] = primi(by('territorio'), 1)[0];
+        const [anno, nAnno] = primi(by('anno'), 1)[0];
+        const frasi = [
+            `L'anno più ricco è il ${anno}, con ${nAnno} pubblicazioni.`,
+            `${tema} è il tema più trattato: ${nTema} pubblicazioni su ${rows.length}.`,
+            `La fonte più usata è ${fonte}, presente in ${nFonte} pubblicazioni.`,
+            `Il territorio più rappresentato è ${luogo}, con ${nLuogo} pubblicazioni.`,
+        ];
+        const da = anni.at(-4);
+        if (anni.length > 4) {
+            const multi = r => voci(r, 'collaborazione').length > 1;
+            const recenti = quotaDi(rows.filter(r => r.anno.trim() >= da), multi);
+            const prima = quotaDi(rows.filter(r => r.anno.trim() < da), multi);
+            const verso = recenti < prima ? 'è diminuita' : recenti > prima ? 'è aumentata' : 'è rimasta stabile';
+            frasi.push(`La quota di lavori firmati da più persone ${verso}: ${prima}% fino al ${da - 1}, ${recenti}% dal ${da} al ${anni.at(-1)}.`);
+        }
+        document.getElementById('sintesi').replaceChildren(...frasi.map(f => el('li', f)));
+    }
 
     Papa.parse('dati-palermo-hub/palermo-hub.csv', {
         download: true, header: true, skipEmptyLines: true,
@@ -129,20 +188,39 @@
             const years = [...anni.keys()].map(Number).filter(Boolean);
             const serie = [];
             for (let y = Math.min(...years); y <= Math.max(...years); y++) serie.push([String(y), anni.get(String(y)) || 0]);
-            chart('anno', serie, rows.length, true);
+            chart('anno', serie, rows.length, true, 'anno');
 
             const anniTutti = serie.map(([y]) => y);
             document.getElementById('temi-anno').replaceChildren(...primi(by('categoria'), 4).map(([tema]) => {
                 const box = el('div'), ol = el('ol');
                 ol.className = 'cols small';
-                quota(ol, rows, anniTutti, r => (r.categoria || '').split(',').some(t => t.trim() === tema));
+                quota(ol, rows, anniTutti, r => ha(r, 'categoria', tema), { categoria: tema });
                 box.append(el('h3', tema), ol);
                 return box;
             }));
             quota(document.getElementById('autori-anno'), rows, anniTutti,
-                  r => (r.collaborazione || '').split(',').filter(t => t.trim()).length > 1);
+                  r => voci(r, 'collaborazione').length > 1);
 
-            for (const f of ['categoria', 'territorio', 'fontedati', 'collaborazione']) chart(f, primi(by(f)), rows.length);
+            for (const f of ['categoria', 'territorio', 'fontedati', 'collaborazione'])
+                chart(f, primi(by(f)), rows.length, false, f === 'fontedati' ? 'fonte' : f);
+
+            const temi = primi(by('categoria'), 6).map(e => e[0]);
+            const riga = celle => { const tr = el('tr'); tr.append(...celle); return tr; };
+            const th = (testo, scope) => Object.assign(el('th', testo), { scope });
+            const testa = el('thead');
+            testa.append(riga([th('Fonte', 'col'), ...temi.map(t => th(t, 'col'))]));
+            document.getElementById('fonti-temi').replaceChildren(testa, el('tbody'));
+            const corpo = document.querySelector('#fonti-temi tbody');
+            corpo.replaceChildren(...primi(by('fontedati'), 6).map(([fonte, totale]) => riga([th(fonte, 'row'),
+                ...temi.map(tema => {
+                    const n = rows.filter(r => ha(r, 'fontedati', fonte) && ha(r, 'categoria', tema)).length;
+                    const td = el('td');
+                    td.style.background = `color-mix(in srgb, var(--bar) ${Math.round(n / totale * 55)}%, transparent)`;
+                    td.append(link(n, n && { fonte, categoria: tema }, `${fonte}, ${tema}: ${n} su ${totale}`));
+                    return td;
+                })])));
+
+            sintesi(rows, anniTutti, by);
             document.getElementById('status').textContent = `${rows.length} pubblicazioni, dati letti da palermo-hub.csv.`;
         },
         error: () => { document.getElementById('status').textContent = 'Impossibile caricare i dati.'; }
