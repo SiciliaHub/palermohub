@@ -632,7 +632,7 @@ body.panel-hidden .panel-tab .ic { transform: rotate(180deg); }
 .sw-civ { background: #fff; font: 700 11px/14px var(--font-ui); text-align: center; color: #15191C; }
 
 /* ===== CALORE E IDENTITA' ===== */
-.brand { display: flex; align-items: center; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 12px; padding-left: 60px; }
 .brand-mark { flex: none; border-radius: 9px; }
 .tab-title { margin: 0 0 12px; font: 600 17px/1.3 var(--font-ui); color: var(--ink); }
 .panel-body > [role="tabpanel"] { padding: 16px 12px; }
@@ -935,7 +935,7 @@ body.panel-hidden .panel-tab .ic { transform: rotate(180deg); }
 .sc-grp > summary .ic { width: 18px; color: var(--accent-text); }
 .sc-grp > summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; border-right: 2px solid var(--accent-text); border-bottom: 2px solid var(--accent-text); transform: rotate(45deg); }
 .sc-grp[open] > summary::after { transform: rotate(-135deg); }
-.sc-grp > :not(summary) { margin-left: 6px; margin-right: 6px; }
+.scheda .sc-grp > :not(summary) { margin: 8px; } /* .scheda: deve battere il margin di .scheda .sc-sec */
 .sc-attesa { padding: 0 6px 8px; }
 .scheda-actions { flex-direction: row; flex-wrap: wrap; }
 .scheda-actions > .btn, .scheda-actions > .sister-btn { flex: 1 1 0; min-width: 150px; width: auto; margin: 0; }
@@ -978,3 +978,8 @@ body.pagina-guida { overflow: auto; height: auto; min-height: 100dvh; user-selec
 @media (max-width: 899px) { #guida { width: 100vw; max-width: none; height: 100dvh; max-height: none; border-radius: 0; border: 0; } }
 .in-app main > h1, .in-app main > p:first-of-type { display: none; }
 .brand { margin-bottom: 4px; }
+
+/* dentro prg_part_catastali.html la linguetta dell'header (fixed, left 20px, largh. max 56px) copre l'angolo del pannello */
+.embed .brand { padding-left: 64px; }
+
+
