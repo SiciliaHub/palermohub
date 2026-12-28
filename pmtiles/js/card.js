@@ -152,10 +152,13 @@ export function buildOMIPopup(omiFeatures) {
     </section>`;
 }
 
+// layer di servizio (layers.js) -> nome con cui la scheda li tratta
+const SERVIZIO = { 'svc-particelle': 'Particelle catastali', 'svc-omi': 'Zone OMI', 'svc-civici': 'Numeri Civici' };
+
 export function onMapClick(e) {
     const features = state.map.queryRenderedFeatures(e.point, {
-        layers: ["cs", "Info Vin. areali", "Info Vin. lineari", "Info Netto storico", "Info ZTO", "Zone OMI", "Particelle catastali", "Numeri Civici"]
-    });
+        layers: ["cs", "Info Vin. areali", "Info Vin. lineari", "Info Netto storico", "Info ZTO", ...Object.keys(SERVIZIO)]
+    }).map(f => ({ properties: f.properties, geometry: f.geometry, layer: { id: SERVIZIO[f.layer.id] || f.layer.id } }));
     const pf = features.find(f => f.layer.id === "Particelle catastali");
     state.map.setFilter("highlighted-polygon", pf
         ? ["all", ["==", "Foglio", pf.properties.Foglio], ["==", "Paricella", pf.properties.Paricella]]

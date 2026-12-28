@@ -69,9 +69,6 @@ export function toggleLayer(layerId) {
             if (state.map.getLayer('ppe')) {
                 state.map.setLayoutProperty('ppe', 'visibility', vis);
             }
-            if (state.map.getLayer('Info ZTO')) {
-                state.map.setLayoutProperty('Info ZTO', 'visibility', vis);
-            }
         }
     }
     
@@ -441,6 +438,14 @@ export function initializeMapLayers() {
                 });
             }
         });
+
+        // layer di servizio, trasparenti e mai spenti: tengono caricate le tessere e rispondono al clic,
+        // cosi' la scheda non dipende dai livelli accesi
+        const servizio = (id, type, source, sl, paint, minzoom = 0) =>
+            state.map.addLayer({ id, type, source, "source-layer": sl, minzoom, paint });
+        servizio("svc-omi", "fill", "zone_omi", "Zone_OMI_2025_II", { "fill-opacity": 0 });
+        servizio("svc-particelle", "fill", "catasto", "particelle", { "fill-opacity": 0 });
+        servizio("svc-civici", "circle", "civici", "civici_wgs84", { "circle-radius": 8, "circle-opacity": 0 }, 14);
 
         // AGGIUNGI LAYER LABELS PARTICELLE (ottimizzato per mobile)
         state.map.addLayer({

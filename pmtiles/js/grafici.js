@@ -86,7 +86,15 @@ export async function zoneVincoliSection(geom, selfId, sup_mq, zoneOmi) {
     const zto = somma(q('zto'), p => (p.ZTO || '?') + (p.DESCRIZION ? ' – ' + p.DESCRIZION : ''));
     const ztoTot = zto.reduce((t, [, a]) => t + a, 0);
     const items = zto.map(([lbl, a]) => ({ lbl, mq: Math.min(a, tot), pct: Math.min(a / tot * 100, 100) }));
-    if (tot - ztoTot > tot * 0.01) items.push({ lbl: 'Non zonizzata / n.d.', mq: tot - ztoTot, pct: (tot - ztoTot) / tot * 100, color: '#bdbdbd' });
+    // dove non c'e' ZTO ma c'e' il perimetro 'cs' la disciplina e' quella del PPE: non e' "non zonizzata"
+    let resto = tot - ztoTot;
+    const ppe = resto > tot * 0.01 ? somma(q('cs'), p => p.Circoscriz || 'Centro Storico') : [];
+    const ppeMq = Math.min(ppe.reduce((t, [, a]) => t + a, 0), Math.max(resto, 0));
+    if (ppeMq > tot * 0.01) {
+        items.push({ lbl: 'Disciplinata dal PPE – ' + ppe[0][0], mq: ppeMq, pct: ppeMq / tot * 100, color: '#C9A66B' });
+        resto -= ppeMq;
+    }
+    if (resto > tot * 0.01) items.push({ lbl: 'Non zonizzata / n.d.', mq: resto, pct: resto / tot * 100, color: '#bdbdbd' });
     const zonaHtml = items.length ? sec('Ripartizione per zona PRG', 'map', stacked(items) + (zto.length > 1 ? '<p class="sc-src">La particella ricade in più zone.</p>' : '') + nota, true) : '';
 
     // vincoli: areali + lineari (fascia 10 m dalla linea)
@@ -194,7 +202,7 @@ function intornoSection(turf, part, selfId) {
         return sec('Intorno', 'location-dot', `<ul class="sc-leg sc-rows">
             <li><span>Confinanti</span><b>${ids.length}</b></li>
             <li><span>Particelle entro ${R_INTORNO} m</span><b>${vicine.size}</b></li>
-            <li><span>Civici entro ${R_INTORNO} m</span><b>${nCiv}</b></li>
+            <li><span>Civici entro ${R_INTORNO} m</span><b>${m.getZoom() < 14 ? 'avvicinati (zoom 14)' : nCiv}</b></li>
             ${dist ? `<li><span>Vincolo lineare più vicino</span><b>${fmt(dist.d)} m</b></li>` : ''}</ul>
             ${ids.length ? `<p class="sc-src">Confinanti (foglio/particella): ${esc(ids.join(', '))}</p>` : ''}
             <p class="sc-src">Calcolo sulle tessere caricate in mappa${dist ? `; vincolo: ${esc(dist.t)}, distanza dal centro` : ''}.</p>`, true);
