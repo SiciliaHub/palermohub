@@ -69,9 +69,6 @@ export function toggleLayer(layerId) {
             if (state.map.getLayer('ppe')) {
                 state.map.setLayoutProperty('ppe', 'visibility', vis);
             }
-            if (state.map.getLayer('Info ZTO')) {
-                state.map.setLayoutProperty('Info ZTO', 'visibility', vis);
-            }
         }
     }
     
@@ -123,19 +120,6 @@ export function initLayerButtons() {
     BG_LAYERS.forEach(id => {
         const b = document.getElementById(id);
         if (b) b.addEventListener('click', () => setBackground(id));
-    });
-
-    // etichetta "Nuovo" sui livelli recenti: sparisce al primo uso e il browser se lo ricorda
-    let seen = [];
-    try { seen = JSON.parse(localStorage.getItem('catasto-seen') || '[]'); } catch (e) {}
-    document.querySelectorAll('.lyr-new').forEach(tag => {
-        const row = tag.closest('.lyr-row');
-        if (seen.includes(row.id)) { tag.hidden = true; return; }
-        row.addEventListener('click', () => {
-            tag.hidden = true;
-            seen.push(row.id);
-            try { localStorage.setItem('catasto-seen', JSON.stringify(seen)); } catch (e) {}
-        });
     });
 
     ['vincoli_lin', 'vincoli_ar', 'particelle', 'civici', 'zonizzazione', 'zone_omi', 'territorio'].forEach(layerId => {
@@ -198,6 +182,8 @@ export function initializeMapLayers() {
             type: "raster",
             tiles: ["https://map.sitr.regione.sicilia.it/gis/services/ortofoto/ortofoto_2022_20cm_sicilia/ImageServer/WMSServer?service=WMS&version=1.3.0&request=GetMap&layers=0&styles=&crs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/jpeg"],
             tileSize: 256,
+            // il SITR risponde con una scacchiera sotto circa 1 m per pixel: oltre lo zoom 17 si ingrandiscono le tessere
+            maxzoom: 17,
             attribution: "Ortofoto 2022 © Regione Siciliana - SITR - "
         });
 
@@ -441,6 +427,14 @@ export function initializeMapLayers() {
                 });
             }
         });
+
+        // layer di servizio, trasparenti e mai spenti: tengono caricate le tessere e rispondono al clic,
+        // cosi' la scheda non dipende dai livelli accesi
+        const servizio = (id, type, source, sl, paint, minzoom = 0) =>
+            state.map.addLayer({ id, type, source, "source-layer": sl, minzoom, paint });
+        servizio("svc-omi", "fill", "zone_omi", "Zone_OMI_2025_II", { "fill-opacity": 0 });
+        servizio("svc-particelle", "fill", "catasto", "particelle", { "fill-opacity": 0 });
+        servizio("svc-civici", "circle", "civici", "civici_wgs84", { "circle-radius": 8, "circle-opacity": 0 }, 14);
 
         // AGGIUNGI LAYER LABELS PARTICELLE (ottimizzato per mobile)
         state.map.addLayer({

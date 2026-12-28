@@ -1,21 +1,10 @@
 import * as maplibregl from 'maplibre-gl';
 import { DATA_CATASTO, state } from './state.js';
-import { closePanel, esc, iconSvg } from './ui.js';
+import { adattaPannello, closePanel, esc, iconSvg } from './ui.js';
+import { loadLib } from './pdf.js';
 import { syncUrl } from './urlstate.js';
 import { territorioDelPunto } from './territorio.js';
-import { shapeSection, zoneVincoliSection, omiRows, OMI_NOTE, PLACEHOLDER } from './grafici.js';
-
-// interruttore "Essenziale": nasconde le sezioni .sc-adv; scelta ricordata
-const semplice = document.getElementById('scheda-semplice');
-if (semplice) {
-    try { semplice.checked = localStorage.getItem('schedaSemplice') === '1'; } catch { /* storage non disponibile */ }
-    const applica = () => {
-        document.getElementById('scheda')?.classList.toggle('semplice', semplice.checked);
-        try { localStorage.setItem('schedaSemplice', semplice.checked ? '1' : '0'); } catch { /* ignora */ }
-    };
-    semplice.addEventListener('change', applica);
-    applica();
-}
+import { shapeSection, zoneVincoliSection, omiRows, OMI_NOTE } from './grafici.js';
 
 export function buildDl(rows) {
     const items = rows
@@ -46,12 +35,8 @@ export function geomArea(g) {
     return polys.reduce((t, [outer, ...holes]) => t + ringArea(outer) - holes.reduce((h, r) => h + ringArea(r), 0), 0);
 }
 
-// sup_mq precalcolato nei tile (geometria intera); altrimenti stima dalla geometria tagliata
-function superficie(p, geom) {
-    const pre = Number(p.sup_mq);
-    return pre > 0 ? Math.round(pre).toLocaleString('it-IT') + ' m² (calcolata)'
-                   : '≈ ' + Math.round(geomArea(geom)).toLocaleString('it-IT') + ' m² (stima)';
-}
+// sup_mq precalcolato nei tile (geometria intera); altrimenti stima dalla geometria: unico valore usato in tutta la scheda
+const superficieMq = (p, geom) => Number(p.sup_mq) > 0 ? Number(p.sup_mq) : geomArea(geom);
 
 // vero se la geometria letta dai tile e' solo una parte della particella (sup_mq riguarda quella intera)
 const parziale = (p, geom) => Number(p.sup_mq) > 0 && geomArea(geom) < Number(p.sup_mq) * 0.98;
@@ -75,15 +60,18 @@ export function openScheda({ particella, html }) {
         title.textContent = `F. ${particella.foglio} · P. ${particella.particella}`;
         title.className = 'mono';
         actions.innerHTML =
-            `<button type="button" class="btn" data-action="generatePDF">${iconSvg('file-pdf')} Scarica scheda PDF</button>` +
-            `<a class="sister-btn" href="https://sister3.agenziaentrate.gov.it/" target="_blank" rel="noopener noreferrer" title="Accedi a SISTER con SPID e inserisci Foglio ${esc(particella.foglio)}, Particella ${esc(particella.particella)}">${iconSvg('up-right-from-square')} Visura su SISTER <span class="sister-coords">Fg.${esc(particella.foglio)} · P.${esc(particella.particella)}</span></a>` +
-            `<a class="sister-btn twin-btn" href="https://palermodigitaltwin.link/fFAm3UL" target="_blank" rel="noopener noreferrer" title="Visita gli strati del Palermo Digital Twin su particelle catastali e Variante Generale al PRG">${iconSvg('up-right-from-square')} Palermo Digital Twin</a>`;
+            `<button type="button" class="btn" data-action="generatePDF">${iconSvg('file-pdf')} Scheda PDF</button>` +
+            `<a class="sister-btn" href="https://sister3.agenziaentrate.gov.it/" target="_blank" rel="noopener noreferrer" title="Accedi a SISTER con SPID e inserisci Foglio ${esc(particella.foglio)}, Particella ${esc(particella.particella)}">SISTER <span class="sister-coords">Fg.${esc(particella.foglio)} · P.${esc(particella.particella)}</span></a>` +
+            `<a class="twin-link" href="https://palermodigitaltwin.link/fFAm3UL" target="_blank" rel="noopener noreferrer" title="Visita gli strati del Palermo Digital Twin su particelle catastali e Variante Generale al PRG">${iconSvg('up-right-from-square')} Palermo Digital Twin</a>`;
+        el.dataset.h = 'media';
     } else {
+        el.dataset.h = 'media';
         title.textContent = 'Informazioni sul punto';
         title.className = '';
         actions.innerHTML = '';
     }
     document.getElementById('scheda-body').innerHTML = html;
+    adattaPannello(true);
     el.hidden = false;
     el.scrollTop = 0;
     document.getElementById('scheda-body').scrollTop = 0;
@@ -95,6 +83,8 @@ export function closeScheda() {
     const el = document.getElementById('scheda');
     if (!el || el.hidden) return;
     el.hidden = true;
+    turno++;
+    adattaPannello(false);
     if (state.map.getLayer("highlighted-polygon")) state.map.setFilter("highlighted-polygon", ["==", "id", ""]);
     const canvas = document.querySelector('.maplibregl-canvas');
     if (canvas) canvas.focus({ preventScroll: true });
@@ -152,78 +142,189 @@ export function buildOMIPopup(omiFeatures) {
     </section>`;
 }
 
-export function onMapClick(e) {
-    const features = state.map.queryRenderedFeatures(e.point, {
-        layers: ["cs", "Info Vin. areali", "Info Vin. lineari", "Info Netto storico", "Info ZTO", "Zone OMI", "Particelle catastali", "Numeri Civici"]
+// layer di servizio (layers.js) -> nome con cui la scheda li tratta
+const SERVIZIO = { 'svc-particelle': 'Particelle catastali', 'svc-omi': 'Zone OMI', 'svc-civici': 'Numeri Civici' };
+let turno = 0; // un nuovo clic annulla quello ancora in corso
+
+const leggi = point => state.map.queryRenderedFeatures(point, {
+    layers: ["cs", "Info Vin. areali", "Info Vin. lineari", "Info Netto storico", "Info ZTO", ...Object.keys(SERVIZIO)]
+}).map(f => ({ properties: f.properties, geometry: f.geometry, layer: { id: SERVIZIO[f.layer.id] || f.layer.id } }));
+
+const stessa = (p, v) => v && String(p.Foglio) === String(v.foglio) && String(p.Paricella) === String(v.particella);
+const scegli = (features, vuole) => {
+    const tutte = features.filter(f => f.layer.id === "Particelle catastali");
+    return tutte.find(f => stessa(f.properties, vuole)) || tutte[0];
+};
+
+// spazio di mappa lasciato libero da scheda (a destra, o sotto su telefono); il pannello e' gia' nel padding della mappa
+const ingombro = () => state.isMobile
+    ? { top: 20, bottom: Math.round(innerHeight * 0.55) + 66, left: 20, right: 20 }
+    : { top: 30, bottom: 30, left: 20, right: Math.min(460, innerWidth - 24) + 44 };
+
+// se la particella e' coperta, o lo zoom e' cosi' alto da leggere solo parte dell'intorno, sposta la mappa
+function inquadra(geom) {
+    const map = state.map;
+    const ring = (geom.type === 'MultiPolygon' ? geom.coordinates[0] : geom.coordinates)[0];
+    const b = ring.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(ring[0], ring[0]));
+    const pad = ingombro(), sx = state.isMobile ? 0 : map.getPadding().left;
+    const libera = [b.getSouthWest(), b.getNorthEast()].every(ll => {
+        const q = map.project(ll);
+        return q.x >= sx && q.x <= innerWidth - pad.right && q.y >= 0 && q.y <= innerHeight - pad.bottom;
     });
-    const pf = features.find(f => f.layer.id === "Particelle catastali");
-    state.map.setFilter("highlighted-polygon", pf
+    if (libera && map.getZoom() <= 17.5) return false;
+    const dy = 100 / 111100, dx = dy / Math.cos(b.getSouth() * Math.PI / 180); // 100 m intorno
+    map.fitBounds([[b.getWest() - dx, b.getSouth() - dy], [b.getEast() + dx, b.getNorth() + dy]],
+        { padding: pad, maxZoom: Math.min(map.getZoom(), 17.5), duration: 400 });
+    return true;
+}
+
+const fermo = () => new Promise(ok => {
+    const fine = () => { clearTimeout(t); state.map.off('idle', fine); ok(); };
+    const t = setTimeout(fine, 8000);
+    state.map.on('idle', fine);
+});
+
+// le tessere spezzano la particella: riunisce i pezzi caricati
+async function geometriaIntera(f) {
+    const pezzi = state.map.querySourceFeatures('catasto', { sourceLayer: 'particelle',
+        filter: ['all', ['==', 'Foglio', f.properties.Foglio], ['==', 'Paricella', f.properties.Paricella]] });
+    if (!pezzi.length) return f.geometry;
+    try {
+        const turf = await loadLib('turf');
+        const feat = g => ({ type: 'Feature', properties: {}, geometry: g });
+        return pezzi.reduce((u, x) => turf.union(u, feat(x.geometry)) || u, feat(f.geometry)).geometry;
+    } catch { return f.geometry; }
+}
+
+const riga = (lbl, val, id = '') => `<div><dt>${lbl}</dt><dd${id ? ` id="${id}"` : ''}>${val}</dd></div>`;
+const gruppo = (titolo, icona, corpo, aperto) => corpo
+    ? `<details class="sc-grp"${aperto ? ' open' : ''}><summary>${iconSvg(icona)}<span>${titolo}</span></summary>${corpo}</details>` : '';
+const attesa = chi => `<p class="sc-src sc-attesa" data-async="${chi}">Calcolo in corso…</p>`;
+
+// "B14 · 1.200–1.800 €/m²" dal tipo prevalente
+function omiBreve(feats) {
+    const p0 = feats[0].properties;
+    const f = feats.find(x => x.properties.Cod_tip === p0.Cod_tip_prev) || feats.find(x => x.properties.Descr_Tipologia === p0.Descr_tip_prev) || feats[0];
+    const n = v => Number(String(v ?? '').replace(',', '.'));
+    const min = n(f.properties.Compr_min), max = n(f.properties.Compr_max);
+    const tipo = String(f.properties.Descr_Tipologia || '').replace(/^'|'$/g, '');
+    return esc(p0.Zona_OMI || '—') + (min && max ? ` · ${min.toLocaleString('it-IT')}–${max.toLocaleString('it-IT')} €/m² <small>${esc(tipo)}</small>` : '');
+}
+
+export async function onMapClick(e) {
+    const mio = ++turno;
+    const map = state.map;
+    const lngLat = e.lngLat;
+    let features = leggi(e.point);
+    let pf = scegli(features, e.vuole);
+    map.setFilter("highlighted-polygon", pf
         ? ["all", ["==", "Foglio", pf.properties.Foglio], ["==", "Paricella", pf.properties.Paricella]]
         : ["==", "id", ""]);
     if (features.length === 0) { closeScheda(); return; }
 
+    adattaPannello(true); // sotto i 1200px il pannello sinistro fa posto alla scheda
+    const vuole = pf && { foglio: pf.properties.Foglio, particella: pf.properties.Paricella };
+    if (pf && !e.fermo && inquadra(await geometriaIntera(pf))) {
+        await fermo();
+        if (mio !== turno) return;
+        features = leggi(map.project(lngLat));
+        pf = scegli(features, vuole) || pf;
+    }
+    const geom = pf && await geometriaIntera(pf);
+    if (mio !== turno) return;
+    const point = map.project(lngLat);
+
+    // il cerchio di servizio dei civici prende anche i vicini: resta solo quello piu' vicino al clic
+    const lontano = f => { const p = map.project(f.geometry.coordinates); return Math.hypot(p.x - point.x, p.y - point.y); };
+    const civico = features.filter(f => f.layer.id === "Numeri Civici").sort((a, b) => lontano(a) - lontano(b))[0];
+
     // una stessa geometria spezzata tra tessere compare piu' volte: tieni una sola feature per layer+dati
     const seen = new Set();
     const unique = features.filter(f => {
+        if (f.layer.id === "Numeri Civici" && f !== civico) return false;
         const k = f.layer.id + JSON.stringify(f.properties);
         return seen.has(k) ? false : seen.add(k);
     });
 
-    // OMI raggruppate per zona (una riga per tipologia); particella sempre per prima
+    // OMI raggruppate per zona (una riga per tipologia)
     const omiByZona = {};
-    const others = [];
+    const piano = [], intorno = [];
+    let zonaBreve = [], nVincoli = 0;
     unique.forEach(f => {
-        if (f.layer.id === "Zone OMI") {
-            const z = f.properties.Zona_OMI || 'unknown';
-            (omiByZona[z] = omiByZona[z] || []).push(f);
-        } else others.push(f);
-    });
-    others.sort((a, b) => (b.layer.id === "Particelle catastali") - (a.layer.id === "Particelle catastali"));
-
-    let part = null;
-    const parts = others.map(f => {
         const p = f.properties;
         switch (f.layer.id) {
+            case "Zone OMI":
+                (omiByZona[p.Zona_OMI || 'unknown'] = omiByZona[p.Zona_OMI || 'unknown'] || []).push(f);
+                break;
             case "cs":
-                return buildInfoCard('Piano urbanistico', [{ lbl: 'Strumento', val: 'PPE' }, { lbl: 'Circoscrizione', val: p.Circoscriz }], 'city');
+                zonaBreve.push('PPE ' + (p.Circoscriz || ''));
+                piano.push(buildInfoCard('Piano urbanistico', [{ lbl: 'Strumento', val: 'PPE' }, { lbl: 'Circoscrizione', val: p.Circoscriz }], 'city'));
+                break;
             case "Info Vin. areali":
-                return buildInfoCard('Vincolo areale', [{ lbl: 'Tipo', val: p.tipo }, { lbl: 'Descrizione', val: p.descrizone }], 'shield');
+                nVincoli++;
+                piano.push(buildInfoCard('Vincolo areale', [{ lbl: 'Tipo', val: p.tipo }, { lbl: 'Descrizione', val: p.descrizone }], 'shield'));
+                break;
             case "Info Vin. lineari":
-                return buildInfoCard('Vincolo lineare', [{ lbl: 'Tipo', val: p.TIPO }, { lbl: 'Descrizione', val: p.DESCRIZION }], 'draw-polygon');
+                nVincoli++;
+                piano.push(buildInfoCard('Vincolo lineare', [{ lbl: 'Tipo', val: p.TIPO }, { lbl: 'Descrizione', val: p.DESCRIZION }], 'draw-polygon'));
+                break;
             case "Info Netto storico":
-                return buildInfoCard('Netto storico', [{ lbl: 'ZTO', val: p.ZTO }, { lbl: 'Descrizione', val: p.DESCRIZION }], 'scroll');
+                piano.push(buildInfoCard('Netto storico', [{ lbl: 'ZTO', val: p.ZTO }, { lbl: 'Descrizione', val: p.DESCRIZION }], 'scroll'));
+                break;
             case "Info ZTO":
-                return buildInfoCard('Zonizzazione', [{ lbl: 'ZTO', val: p.ZTO }, { lbl: 'Descrizione', val: p.DESCRIZION }], 'map');
-            case "Particelle catastali":
-                if (!part) part = f;
-                return buildInfoCard('Particella catastale', [{ lbl: 'Foglio', val: p.Foglio }, { lbl: 'Particella', val: p.Paricella }, { lbl: 'Superficie', val: superficie(p, f.geometry) }], 'table-cells')
-                    + `<p class="sc-src">Fonte: S.I.T.R. Sicilia, aggiornamento ${esc(DATA_CATASTO)}. Superficie geodetica calcolata sul disegno della mappa: non coincide con la superficie della visura.${parziale(p, f.geometry) ? ' La particella è tagliata dal bordo dei dati caricati: forma e perimetro riguardano solo il tratto visibile.' : ''}</p>`
-                    + shapeSection(f.geometry) + PLACEHOLDER;
+                if (p.ZTO) zonaBreve.unshift('ZTO ' + p.ZTO);
+                piano.push(buildInfoCard('Zonizzazione', [{ lbl: 'ZTO', val: p.ZTO }, { lbl: 'Descrizione', val: p.DESCRIZION }], 'map'));
+                break;
             case "Numeri Civici": {
                 const esp = p.Esponente;
-                const civico = (esp && esp !== 'NULL' && esp !== '') ? `${p.Civico}/${esp}` : p.Civico;
-                return buildInfoCard('Numero civico', [
-                    { lbl: 'Civico', val: civico }, { lbl: 'Odonimo', val: p.Odonimo },
+                const num = (esp && esp !== 'NULL' && esp !== '') ? `${p.Civico}/${esp}` : p.Civico;
+                intorno.push(buildInfoCard('Numero civico', [
+                    { lbl: 'Civico', val: num }, { lbl: 'Odonimo', val: p.Odonimo },
                     { lbl: 'Circoscrizione', val: p.Circoscrizione }, { lbl: 'Quartiere', val: p.Quartiere }, { lbl: 'UPL', val: p.UPL }
-                ], 'location-dot');
+                ], 'location-dot'));
+                break;
             }
-            default: return '';
         }
     });
-    const omi = Object.values(omiByZona).map(buildOMIPopup);
-    const t = territorioDelPunto(e.point);
-    const terr = t ? [buildInfoCard('Territorio', [{ lbl: 'Circoscrizione', val: t.circ }, { lbl: 'Quartiere', val: t.quart }, { lbl: 'UPL', val: t.upl }], 'city')] : [];
+    const zoneOmi = Object.values(omiByZona);
+    const t = territorioDelPunto(point);
+    if (t) intorno.push(buildInfoCard('Territorio', [{ lbl: 'Circoscrizione', val: t.circ }, { lbl: 'Quartiere', val: t.quart }, { lbl: 'UPL', val: t.upl }], 'city'));
+
+    const mq = pf && superficieMq(pf.properties, geom);
+    const sintesi = `<dl class="sc-dl sc-sintesi">` +
+        (pf ? riga('Superficie', `${Number(pf.properties.sup_mq) > 0 ? '' : '≈ '}${Math.round(mq).toLocaleString('it-IT')} m²`) : '') +
+        riga('Piano', esc(zonaBreve.join(' · ')) || '—', 'sc-s-zona') +
+        riga('Vincoli', pf ? 'calcolo…' : (nVincoli ? `${nVincoli} nel punto` : 'nessuno nel punto'), 'sc-s-vinc') +
+        riga('OMI', zoneOmi.length ? zoneOmi.map(omiBreve).join('<br>') : '—') + `</dl>`;
+
+    const particellaHtml = pf
+        ? `<p class="sc-src">Fonte: S.I.T.R. Sicilia, aggiornamento ${esc(DATA_CATASTO)}. Superficie geodetica calcolata sul disegno della mappa: non coincide con la superficie della visura.</p>` + shapeSection(geom)
+        : '';
 
     openScheda({
-        particella: part ? { foglio: part.properties.Foglio, particella: part.properties.Paricella, geometry: part.geometry } : null,
-        html: [...terr, ...parts, ...omi].join('')
+        particella: pf ? { foglio: pf.properties.Foglio, particella: pf.properties.Paricella, geometry: geom } : null,
+        html: sintesi +
+            gruppo('Piano e vincoli', 'shield', piano.join('') + (pf ? attesa('piano') : ''), false) +
+            gruppo('Quotazioni OMI', 'euro-sign', zoneOmi.map(buildOMIPopup).join(''), false) +
+            gruppo('Forma e dimensione', 'draw-polygon', particellaHtml && particellaHtml + attesa('dim'), false) +
+            gruppo('Intorno e territorio', 'location-dot', (pf ? attesa('intorno') : '') + intorno.join(''), false)
     });
     if (state.isMobile && navigator.vibrate) navigator.vibrate(30);
 
-    if (part) {
-        const geom = part.geometry;
-        zoneVincoliSection(geom, part.properties.Foglio + '/' + part.properties.Paricella, part.properties.sup_mq, Object.keys(omiByZona))
-            .then(h => { const el = document.getElementById('sc-async'); if (el) el.outerHTML = h; })
-            .catch(() => { const el = document.getElementById('sc-async'); if (el) el.remove(); });
+    if (pf) {
+        const body = document.getElementById('scheda-body');
+        const posto = Object.fromEntries([...body.querySelectorAll('[data-async]')].map(el => [el.dataset.async, el]));
+        const metti = (el, html) => { if (el?.isConnected) el.outerHTML = html; };
+        const scrivi = (id, txt) => { const el = body.querySelector('#' + id); if (el && mio === turno) el.textContent = txt; };
+        zoneVincoliSection(geom, pf.properties.Foglio + '/' + pf.properties.Paricella, mq, Object.keys(omiByZona))
+            .then(r => {
+                metti(posto.piano, r.piano); metti(posto.dim, r.dim); metti(posto.intorno, r.intorno);
+                if (r.zona) scrivi('sc-s-zona', r.zona);
+                scrivi('sc-s-vinc', r.vincoli);
+            })
+            .catch(() => {
+                Object.values(posto).forEach(el => metti(el, '<p class="sc-src">Calcolo non riuscito.</p>'));
+                scrivi('sc-s-vinc', 'non calcolato');
+            });
     }
 }

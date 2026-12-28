@@ -87,9 +87,9 @@ export function detectMobile() {
     updateMobileUI();
 }
 
-export const PANEL_TABS = ['livelli', 'cerca', 'info', 'tecnica'];
+export const PANEL_TABS = ['livelli', 'cerca', 'info'];
 
-export function openPanel(tab) {
+export function openPanel(tab, daTastiera) {
     const panel = document.getElementById('panel');
     if (!panel) return;
     // su mobile un secondo tocco sul tab attivo chiude il pannello
@@ -98,11 +98,11 @@ export function openPanel(tab) {
     panel.classList.add('open');
     PANEL_TABS.forEach(t => {
         const b = document.getElementById('tab-' + t);
-        if (b) b.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+        if (b) { b.setAttribute('aria-selected', t === tab ? 'true' : 'false'); b.tabIndex = t === tab ? 0 : -1; }
     });
     if (tab === 'cerca') {
         if (state.civicoMarker) { state.civicoMarker.remove(); state.civicoMarker = null; }
-        requestAnimationFrame(() => { const f = document.getElementById('foglio'); if (f && !state.isMobile) f.focus(); });
+        requestAnimationFrame(() => { const f = document.getElementById('foglio'); if (f && !state.isMobile && !daTastiera) f.focus(); });
     }
     if (tab === 'info') {
         const badge = document.getElementById('info-badge');
@@ -127,15 +127,7 @@ export function toggleLegend(btn) {
 
 let isSatelliteOverlayOpen = false;
 
-// desktop: la minimappa sta nel tab Livelli (dopo le mappe di base); su mobile il pannello si chiude, quindi torna flottante nel body
 const wideMq = matchMedia('(min-width: 900px)');
-const dockSatellite = () => {
-    const o = document.getElementById('satellite-overlay');
-    const home = document.getElementById('layer-panel');
-    if (o && home) (wideMq.matches ? home : document.body).appendChild(o);
-};
-dockSatellite();
-wideMq.addEventListener('change', dockSatellite);
 let satelliteMap = null;
 let syncSatellite = null;
 
@@ -168,6 +160,8 @@ export function toggleSatelliteOverlay() {
                             type: "raster",
                             tiles: ["https://map.sitr.regione.sicilia.it/gis/services/ortofoto/ortofoto_2022_20cm_sicilia/ImageServer/WMSServer?service=WMS&version=1.3.0&request=GetMap&layers=0&styles=&crs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/jpeg"],
                             tileSize: 256,
+                            // il SITR risponde con una scacchiera sotto circa 1 m per pixel: oltre lo zoom 17 si ingrandiscono le tessere
+                            maxzoom: 17,
                             attribution: "Ortofoto 2022 © Regione Siciliana - SITR - "
                         }
                     },
@@ -222,6 +216,29 @@ export function togglePanel() {
     b.setAttribute('aria-expanded', hidden ? 'false' : 'true');
     b.title = b.ariaLabel = hidden ? 'Mostra pannello' : 'Nascondi pannello';
     applyMapPadding(250);
+}
+
+// tra 900 e 1200px pannello e scheda insieme non lasciano mappa: il pannello si chiude finche' c'e' la scheda
+let chiusoPerScheda = false;
+export function adattaPannello(scheda) {
+    const nascosto = document.body.classList.contains('panel-hidden');
+    if (scheda && !nascosto && innerWidth >= 900 && innerWidth < 1200) { togglePanel(); chiusoPerScheda = true; applyMapPadding(); }
+    else if (!scheda && chiusoPerScheda) { chiusoPerScheda = false; if (nascosto) { togglePanel(); applyMapPadding(); } }
+}
+
+// telefono: la scheda ha tre altezze
+export function sizeScheda() {
+    const el = document.getElementById('scheda');
+    el.dataset.h = { media: 'piena', piena: 'min', min: 'media' }[el.dataset.h] || 'media';
+}
+
+export function openGuida() {
+    const d = document.getElementById('guida');
+    const f = d.querySelector('iframe');
+    const tema = document.documentElement.dataset.theme;
+    if (!f.getAttribute('src')) f.src = 'guida.html?theme=' + tema;
+    else if (f.contentDocument) f.contentDocument.documentElement.dataset.theme = tema;
+    d.showModal();
 }
 
 export function toggleFullscreen() {
@@ -279,49 +296,6 @@ export function syncZoomUI(zoom) {
     if (badge) badge.textContent = zoom;
 }
 
-export function initGallery() {
-    const dlg = document.getElementById('lightbox');
-    if (!dlg || typeof dlg.showModal !== 'function') return; // senza <dialog> restano i link all'immagine intera
-    const links = [...document.querySelectorAll('.guida-fig a')];
-    const img = document.getElementById('lb-img');
-    const cap = document.getElementById('lb-cap');
-    const count = document.getElementById('lb-count');
-    let idx = 0;
-
-    function show(i) {
-        idx = (i + links.length) % links.length;
-        const a = links[idx];
-        img.src = a.getAttribute('href');
-        img.alt = a.querySelector('img').alt;
-        cap.textContent = a.querySelector('img').alt;
-        count.textContent = `${idx + 1} / ${links.length}`;
-    }
-
-    links.forEach((a, i) => a.addEventListener('click', e => {
-        e.preventDefault();
-        show(i);
-        dlg.showModal();
-    }));
-    dlg.querySelector('.lb-prev').addEventListener('click', () => show(idx - 1));
-    dlg.querySelector('.lb-next').addEventListener('click', () => show(idx + 1));
-    dlg.querySelector('.lb-close').addEventListener('click', () => dlg.close());
-    // clic sullo sfondo scuro: chiude
-    dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
-    dlg.addEventListener('keydown', e => {
-        if (e.key === 'ArrowLeft') show(idx - 1);
-        else if (e.key === 'ArrowRight') show(idx + 1);
-    });
-    // scorrimento con il dito
-    let x0 = null;
-    dlg.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
-    dlg.addEventListener('touchend', e => {
-        if (x0 === null) return;
-        const dx = e.changedTouches[0].clientX - x0;
-        if (Math.abs(dx) > 50) show(idx + (dx < 0 ? 1 : -1));
-        x0 = null;
-    });
-}
-
 export function esc(v) {
     return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -336,6 +310,21 @@ export function setIcon(svg, name) {
     if (use) use.setAttribute('href', 'icons.svg#i-' + name);
 }
 
+// gruppo con un solo arresto di Tab: frecce, Inizio e Fine spostano il focus e scelgono
+function frecce(box, scegli) {
+    if (!box) return;
+    box.addEventListener('keydown', e => {
+        const voci = [...box.querySelectorAll('button')];
+        const i = voci.indexOf(e.target);
+        const n = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: voci.length - 1 }[e.key];
+        if (i < 0 || n === undefined) return;
+        e.preventDefault();
+        const v = voci[(n + voci.length) % voci.length];
+        v.focus();
+        scegli(v);
+    });
+}
+
 // ACCESSIBILITA: tastiera, aria-pressed, Esc
 export function initA11y() {
     // div/span con role="button" o "switch": Invio e Spazio attivano il click
@@ -348,10 +337,17 @@ export function initA11y() {
     // aria-pressed dei livelli sempre allineato alla classe .active (i radio dello sfondo usano aria-checked)
     document.querySelectorAll('#layer-panel button.lyr-row').forEach(btn => {
         const attr = btn.getAttribute('role') === 'radio' ? 'aria-checked' : 'aria-pressed';
-        const sync = () => btn.setAttribute(attr, btn.classList.contains('active') ? 'true' : 'false');
+        const sync = () => {
+            const on = btn.classList.contains('active');
+            btn.setAttribute(attr, on ? 'true' : 'false');
+            if (attr === 'aria-checked') btn.tabIndex = on ? 0 : -1;
+        };
         sync();
         new MutationObserver(sync).observe(btn, { attributes: true, attributeFilter: ['class'] });
     });
+
+    frecce(document.querySelector('.tabs'), b => openPanel(b.dataset.arg, true));
+    frecce(document.querySelector('.lyr-base'), b => b.click());
 
     // Esc chiude il pannello (mobile) e restituisce il focus al tab che lo ha aperto
     document.addEventListener('keydown', e => {

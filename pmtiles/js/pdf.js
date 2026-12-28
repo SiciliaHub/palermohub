@@ -117,8 +117,8 @@ async function renderOffscreenMap(p) {
         await new Promise(ok => { const t = setTimeout(() => { console.warn('[PDF] load timeout'); ok(); }, 30000); map.once('load', () => { clearTimeout(t); ok(); }); map.once('error', e => console.warn('PDF map:', e.error)); });
         map.addLayer({ id: "pdf-fill", type: "fill", source: "catasto", "source-layer": "particelle", paint: { "fill-color": "#ffff00", "fill-opacity": 0.3 }, filter });
         map.addLayer({ id: "pdf-line", type: "line", source: "catasto", "source-layer": "particelle", paint: { "line-color": "#000000", "line-width": 4 }, filter });
-        // OMI e civici servono nel PDF anche se i livelli sono spenti: li accendo trasparenti perche' carichino i tile
-        const ghost = [["Zone OMI", "fill-opacity"], ["Numeri Civici", "text-opacity"]];
+        // OMI, civici e particella servono nel PDF anche se i livelli sono spenti: li accendo trasparenti perche' carichino i tile
+        const ghost = [["Zone OMI", "fill-opacity"], ["Numeri Civici", "text-opacity"], ["Particelle catastali", "fill-opacity"]];
         ghost.forEach(([id, prop]) => {
             if (map.getLayer(id) && map.getLayoutProperty(id, "visibility") === "none") {
                 map.setLayoutProperty(id, "visibility", "visible");
