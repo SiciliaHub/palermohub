@@ -165,9 +165,14 @@ export function onMapClick(e) {
         : ["==", "id", ""]);
     if (features.length === 0) { closeScheda(); return; }
 
+    // il cerchio di servizio dei civici prende anche i vicini: resta solo quello piu' vicino al clic
+    const lontano = f => { const p = state.map.project(f.geometry.coordinates); return Math.hypot(p.x - e.point.x, p.y - e.point.y); };
+    const civico = features.filter(f => f.layer.id === "Numeri Civici").sort((a, b) => lontano(a) - lontano(b))[0];
+
     // una stessa geometria spezzata tra tessere compare piu' volte: tieni una sola feature per layer+dati
     const seen = new Set();
     const unique = features.filter(f => {
+        if (f.layer.id === "Numeri Civici" && f !== civico) return false;
         const k = f.layer.id + JSON.stringify(f.properties);
         return seen.has(k) ? false : seen.add(k);
     });
@@ -198,7 +203,8 @@ export function onMapClick(e) {
             case "Info ZTO":
                 return buildInfoCard('Zonizzazione', [{ lbl: 'ZTO', val: p.ZTO }, { lbl: 'Descrizione', val: p.DESCRIZION }], 'map');
             case "Particelle catastali":
-                if (!part) part = f;
+                if (part) return '';
+                part = f;
                 return buildInfoCard('Particella catastale', [{ lbl: 'Foglio', val: p.Foglio }, { lbl: 'Particella', val: p.Paricella }, { lbl: 'Superficie', val: superficie(p, f.geometry) }], 'table-cells')
                     + `<p class="sc-src">Fonte: S.I.T.R. Sicilia, aggiornamento ${esc(DATA_CATASTO)}. Superficie geodetica calcolata sul disegno della mappa: non coincide con la superficie della visura.${parziale(p, f.geometry) ? ' La particella è tagliata dal bordo dei dati caricati: forma e perimetro riguardano solo il tratto visibile.' : ''}</p>`
                     + shapeSection(f.geometry) + PLACEHOLDER;
@@ -225,8 +231,9 @@ export function onMapClick(e) {
 
     if (part) {
         const geom = part.geometry;
+        const attesa = document.getElementById('sc-async'); // se nel frattempo si clicca altrove, non viene piu' sostituita
         zoneVincoliSection(geom, part.properties.Foglio + '/' + part.properties.Paricella, part.properties.sup_mq, Object.keys(omiByZona))
-            .then(h => { const el = document.getElementById('sc-async'); if (el) el.outerHTML = h; })
-            .catch(() => { const el = document.getElementById('sc-async'); if (el) el.remove(); });
+            .then(h => { if (attesa?.isConnected) attesa.outerHTML = h; })
+            .catch(() => attesa?.remove());
     }
 }

@@ -1,3 +1,4 @@
+import { loadCiviciIndex } from './search.js';
 import { state } from './state.js';
 import { esc, iconSvg } from './ui.js';
 import { loadLib } from './pdf.js';
@@ -61,7 +62,17 @@ export const PLACEHOLDER = '<section class="sc-sec" id="sc-async"><h3>' + '</h3>
 export async function zoneVincoliSection(geom, selfId, sup_mq, zoneOmi) {
     const turf = await loadLib('turf');
     const m = state.map;
+    // con le tessere a meta' i conteggi darebbero falsi "0" o "non vincolata": si aspetta, al massimo 8 s
+    const pronte = () => ['prg', 'catasto'].every(s => m.isSourceLoaded(s));
+    if (!pronte()) await new Promise(ok => {
+        const fine = () => { clearTimeout(t); m.off('idle', fine); ok(); };
+        const t = setTimeout(fine, 8000);
+        m.on('idle', fine);
+    });
+    if (!pronte()) return sec('Zone, vincoli e intorno', 'map', '<p class="sc-src">Non calcolato: i dati della mappa sono ancora in caricamento. Clicca di nuovo sulla particella.</p>');
     const q = sl => (m.getSource('prg') ? dedupeGeom(m.querySourceFeatures('prg', { sourceLayer: sl })) : []);
+    // le tessere dei civici sono sfoltite (il conteggio cambierebbe con lo zoom): si usa l'indice completo
+    await loadCiviciIndex(new URL('../civici_index.json', import.meta.url));
     const part = feat(geom);
     const tot = turf.area(part);
     if (!tot) return '';
@@ -188,8 +199,14 @@ function intornoSection(turf, part, selfId) {
                 if (turf.booleanIntersects(f, tocco)) conf.set(k, 1);
             } catch { /* geometria non valida */ }
         });
-        const civici = m.getSource('civici') ? dedupeGeom(m.querySourceFeatures('civici', { sourceLayer: 'civici_wgs84' })) : [];
-        const nCiv = civici.filter(f => { try { return turf.booleanPointInPolygon(f.geometry, zona.geometry); } catch { return false; } }).length;
+        let nCiv = 'non disponibile';
+        if (state.civiciIndex) {
+            const [w, s, e, n] = turf.bbox(zona);
+            nCiv = 0;
+            for (const via of Object.values(state.civiciIndex))
+                for (const c of Object.values(via))
+                    if (c[0] >= w && c[0] <= e && c[1] >= s && c[1] <= n && turf.booleanPointInPolygon(c, zona.geometry)) nCiv++;
+        }
         let dist = null;
         dedupeGeom(m.getSource('prg') ? m.querySourceFeatures('prg', { sourceLayer: 'vl' }) : []).forEach(f => {
             try {
@@ -202,7 +219,7 @@ function intornoSection(turf, part, selfId) {
         return sec('Intorno', 'location-dot', `<ul class="sc-leg sc-rows">
             <li><span>Confinanti</span><b>${ids.length}</b></li>
             <li><span>Particelle entro ${R_INTORNO} m</span><b>${vicine.size}</b></li>
-            <li><span>Civici entro ${R_INTORNO} m</span><b>${m.getZoom() < 14 ? 'avvicinati (zoom 14)' : nCiv}</b></li>
+            <li><span>Civici entro ${R_INTORNO} m</span><b>${nCiv}</b></li>
             ${dist ? `<li><span>Vincolo lineare più vicino</span><b>${fmt(dist.d)} m</b></li>` : ''}</ul>
             ${ids.length ? `<p class="sc-src">Confinanti (foglio/particella): ${esc(ids.join(', '))}</p>` : ''}
             <p class="sc-src">Calcolo sulle tessere caricate in mappa${dist ? `; vincolo: ${esc(dist.t)}, distanza dal centro` : ''}.</p>`, true);

@@ -38,13 +38,28 @@ Non riprodotto: con i livelli PRG spenti da URL (`?l=basemap,particelle`), F.147
 - Layer di servizio trasparenti `svc-particelle`, `svc-omi`, `svc-civici` (`js/layers.js`): la scheda interroga quelli (`js/card.js`), quindi non dipende dai livelli accesi.
 - Zonizzazione spenta: la sezione ZTO non sparisce più (`Info ZTO` resta sempre attivo).
 - Aree senza ZTO dentro il perimetro `cs`: "Disciplinata dal PPE" (`js/grafici.js`).
-- Sotto zoom 14 i civici entro 100 m mostrano "avvicinati (zoom 14)" invece di 0.
+- Civici entro 100 m contati su `civici_index.json` (completo), non sulle tessere, che sono sfoltite: prima cambiavano con lo zoom (10, 23, 57, 144, 208). Il file (circa 1,3 MB compressi) si scarica al primo clic su una particella.
+- Al clic compare solo il civico più vicino; la sezione "Particella catastale" non si ripete.
+- Il calcolo di zone, vincoli e intorno aspetta le tessere (massimo 8 s), altrimenti scrive "Non calcolato".
 - PDF: la particella è disegnata anche con il livello spento (`js/pdf.js`).
 - `Zone_OMI_2025_II` è il nome del source-layer usato anche dalla mappa: il PDF trova le zone OMI. Nessun errore.
 
-Verificato in Chrome headless: F.131 P.1118 dà la stessa scheda con livelli predefiniti, tutti spenti e tutti accesi (144 civici, OMI B14, PPE). Peso aggiuntivo a zoom 17: circa 120 KB di tessere civici e OMI. Non provati: mobile, tema scuro.
+Verificato in Chrome headless, tema chiaro, F.131 P.1118:
 
-Rimasto: a zoom basso, con più particelle sotto il punto, la scheda ripete la sezione "Particella catastale" (codice non toccato).
+- stessa scheda con livelli predefiniti, tutti spenti e tutti accesi (OMI B14, PPE);
+- 359 civici da zoom 14 a 17 (354 a zoom 19);
+- scheda funzionante dopo due cambi di tema e a 390×780;
+- PDF generato con i livelli spenti.
+
+Peso aggiuntivo a zoom 17: circa 120 KB di tessere civici e OMI, più l'indice civici.
+
+Non provati: screen reader, telefono reale, clic con più civici sovrapposti.
+
+### Rimasto aperto
+
+1. A zoom alto (19) area, particelle entro 100 m e zone sono calcolate solo sulle tessere visibili: 1395 m² invece di 1598, 121 particelle invece di 209.
+2. La scheda aperta dalla ricerca foglio/particella mostra solo foglio e particella e invita a toccare la mappa.
+3. `loadCiviciIndex` non è mai chiamata dalla ricerca: la ricerca per via usa le tessere finché un clic su una particella non carica l'indice.
 
 ---
 
