@@ -61,6 +61,14 @@ export function applyBaseStyle(theme) {
     });
 }
 
+// barra a vetro: la posizione del cursore arriva al CSS come --bx/--by (barra) e --mx/--my (pulsante)
+document.querySelector('.map-ctl')?.addEventListener('pointermove', e => {
+    const set = (el, x, y) => { const r = el.getBoundingClientRect(); el.style.setProperty(x, `${e.clientX - r.left}px`); el.style.setProperty(y, `${e.clientY - r.top}px`); };
+    set(e.currentTarget, '--bx', '--by');
+    const b = e.target.closest('button');
+    if (b) set(b, '--mx', '--my');
+});
+
 export function hideLoader() {
     const loader = document.getElementById('custom-loader');
     if (!loader || loader.dataset.hiding) return;
@@ -199,13 +207,21 @@ export function toggleSatelliteOverlay() {
     }
 }
 
-// desktop: nasconde/mostra il pannello; --panel-w segue, quindi mappa e barra strumenti si muovono insieme
+// la mappa passa sotto il pannello a vetro: il padding tiene centro, ricerche e inquadrature nella parte libera
+export function applyMapPadding(duration = 0) {
+    if (!state.map) return;
+    const open = wideMq.matches && !document.body.classList.contains('panel-hidden');
+    state.map.easeTo({ padding: { left: open ? document.getElementById('panel').offsetWidth : 0 }, duration });
+}
+wideMq.addEventListener('change', () => applyMapPadding());
+
+// desktop: nasconde/mostra il pannello; --panel-w segue, quindi mirino e scala si muovono insieme
 export function togglePanel() {
     const hidden = document.body.classList.toggle('panel-hidden');
     const b = document.getElementById('panel-tab');
     b.setAttribute('aria-expanded', hidden ? 'false' : 'true');
     b.title = b.ariaLabel = hidden ? 'Mostra pannello' : 'Nascondi pannello';
-    if (state.map) { const t = Date.now(); (function f() { state.map.resize(); if (Date.now() - t < 300) requestAnimationFrame(f); })(); }
+    applyMapPadding(250);
 }
 
 export function toggleFullscreen() {

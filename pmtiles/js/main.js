@@ -3,8 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import { BASE_STYLES, DATA_CATASTO, layerStates, mqMobile, state } from './state.js';
 import {
     applyTheme, detectMobile, hideLoader, initA11y, initGallery, locateMe, openPanel, resetMapHome,
-    toggleFullscreen, togglePanel, toggleLegend, toggleSatelliteOverlay, toggleTheme
-} from './ui.js';
+    toggleFullscreen, togglePanel, toggleLegend, toggleSatelliteOverlay, toggleTheme, applyMapPadding } from './ui.js';
 import { initializeMapLayers, initZoomSlider, toggleLayer, syncVincoliMain, updateZoomHints } from './layers.js';
 import { initSearch, searchByCivico, searchParticella, switchSearchMode } from './search.js';
 import { condividi, readUrl, startUrlSync } from './urlstate.js';
@@ -99,6 +98,7 @@ function createMap() {
         touchPitch: false
     });
     state.map = map;
+    applyMapPadding();
     if (new URLSearchParams(location.search).has('debug')) window.map = map; // solo per le prove da console
 
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');

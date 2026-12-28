@@ -24,6 +24,7 @@
     --danger: #A12622;
     --toggle-off: #8A929A;
     --control-border: #857B6B;
+    --vetro: 55%; --riflesso: 1;
     --brand-stroke: none;
     --radius-ctl: 8px;
     --radius-panel: 12px;
@@ -135,7 +136,7 @@ body {
 .crosshair-main {
     position: absolute;
     top: 50%;
-    left: calc(50% + var(--panel-w, 0px) / 2); /* #map parte dopo il pannello: il centro della mappa e' li', non a meta' finestra */
+    left: calc(50% + var(--panel-w, 0px) / 2); /* il padding della mappa sposta il centro nella parte libera dal pannello */
     transition: left .25s ease;
     transform: translate(-50%, -50%);
     width: 30px;
@@ -464,7 +465,7 @@ body {
     background: var(--paper); border-right: 1px solid var(--line);
     z-index: var(--z-panel); user-select: text; -webkit-user-select: text;
 }
-#map { left: var(--panel-w); }
+/* la mappa passa sotto il pannello a vetro; il centro visibile è dato dal padding della mappa (ui.js) */
 #panel, #map, .map-ctl, .zoom-badge { transition: transform .25s ease, left .25s ease; }
 @media (min-width: 900px) {
     body.panel-hidden { --panel-w: 0px; }
@@ -546,17 +547,35 @@ body.panel-hidden .panel-tab .ic { transform: rotate(180deg); }
 .search-note { font-size: 12px; color: var(--ink-2); margin-top: 16px; }
 
 /* --- controlli mappa e badge --- */
-.map-ctl { position: fixed; left: calc(var(--panel-w) + 40px); top: 12px; z-index: var(--z-ctl); display: flex; flex-direction: column; gap: 8px; }
-.map-ctl button {
-    width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--control-border);
-    background: var(--panel); color: color-mix(in srgb, var(--ink) 65%, var(--panel)); font: 400 18px var(--font-ui); cursor: pointer;
-    box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center;
+/* barra a vetro (stile di catasto_terre_bruciate): retro sfocato, bordo luminoso, riflesso, alone arancio sotto il cursore (--bx/--by, --mx/--my da ui.js) */
+.map-ctl {
+    position: fixed; right: 12px; top: 12px; z-index: var(--z-ctl); isolation: isolate; display: flex; flex-direction: column; gap: 2px;
+    width: 48px; padding: 5px; border-radius: 24px; background: color-mix(in srgb, var(--panel) var(--vetro), transparent);
+    border: 1px solid color-mix(in srgb, var(--panel) 70%, transparent); --lv: var(--riflesso); --bx: 50%; --by: 50%;
+    -webkit-backdrop-filter: blur(14px) saturate(1.9) brightness(1.05); backdrop-filter: blur(14px) saturate(1.9) brightness(1.05);
+    box-shadow: inset 0 1.5px 0 rgb(255 255 255 / calc(.95 * var(--lv))), inset 1.5px 0 0 rgb(255 255 255 / calc(.55 * var(--lv))), inset 0 -1px 0 rgb(255 255 255 / calc(.4 * var(--lv))),
+        inset 0 18px 26px -14px rgb(255 255 255 / calc(.55 * var(--lv))), inset 0 -16px 22px -14px rgb(255 255 255 / calc(.35 * var(--lv))),
+        0 10px 30px rgb(31 27 22 / .16), 0 2px 6px rgb(31 27 22 / .1);
 }
-.map-ctl button:hover { background: var(--paper); }
-.map-ctl button.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.map-ctl::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(158deg, rgb(255 255 255 / calc(.6 * var(--lv))) 0, transparent 26%), radial-gradient(120% 22% at 50% 100%, rgb(255 255 255 / calc(.4 * var(--lv))), transparent 100%); }
+@supports not (backdrop-filter: blur(1px)) { .map-ctl { background: var(--panel); } }
+.map-ctl button {
+    position: relative; flex: none; width: 36px; height: 36px; border: 0; border-radius: 18px; background: none; color: var(--ink);
+    font: 400 18px var(--font-ui); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background-color .18s;
+}
+.map-ctl button:hover { background-color: rgb(240 160 48 / .22); }
+.map-ctl button.active { background-color: #F0A030; color: var(--accent-ink); }
 /* Analisi dei dati: in leggera evidenza rispetto agli altri controlli */
-.map-ctl #analisi-btn { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
-.map-ctl #analisi-btn:hover { background: color-mix(in srgb, var(--accent) 20%, var(--panel)); }
+.map-ctl #analisi-btn { color: var(--accent-text); background-color: rgb(240 160 48 / .16); }
+.map-ctl #analisi-btn:hover { background-color: rgb(240 160 48 / .3); }
+/* separatore tra i gruppi */
+.map-ctl .sep { margin-top: 8px; }
+.map-ctl .sep::before { content: ""; position: absolute; left: 4px; right: 4px; top: -5px; border-top: 1px solid color-mix(in srgb, var(--ink) 15%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+    .map-ctl:hover { background-image: radial-gradient(9rem circle at var(--bx) var(--by), rgb(240 160 48 / .16), transparent 75%); }
+    .map-ctl button:not(.active):hover { background-image: radial-gradient(3.5rem circle at var(--mx, 50%) var(--my, 50%), rgb(240 160 48 / .26), transparent 80%); }
+}
 .zoom-badge { position: fixed; left: calc(var(--panel-w) + 12px); bottom: 84px; z-index: var(--z-ctl); font: 500 12px var(--font-mono); background: var(--panel); border: 1px solid var(--line-strong); border-radius: 6px; padding: 3px 8px; color: var(--ink); }
 .maplibregl-ctrl-attrib { font-size: 12px; }
 .maplibregl-ctrl-bottom-left { bottom: 34px; }
@@ -583,7 +602,6 @@ body.panel-hidden .panel-tab .ic { transform: rotate(180deg); }
 /* --- mobile: barra inferiore + pannello a scorrimento dal basso --- */
 @media (max-width: 899px) {
     :root { --panel-w: 0px; }
-    #map { left: 0; }
     #panel { top: auto; left: 0; right: 0; width: auto; bottom: 0; border-right: 0; border-top: 1px solid var(--line); height: var(--tab-h); transition: height .2s ease; }
     #panel.open { height: min(62dvh, 560px); box-shadow: 0 -4px 16px rgba(21,25,28,.16); border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
     .panel-head { order: 2; padding: 0; }
@@ -594,12 +612,17 @@ body.panel-hidden .panel-tab .ic { transform: rotate(180deg); }
     .info-badge { position: absolute; top: 8px; left: calc(50% + 8px); margin: 0; }
     #panel:not(.open) .panel-body { display: none; }
     .panel-body { order: 1; border-bottom: 1px solid var(--line); }
-    .map-ctl { left: 12px; top: 90px; }
+    /* su schermi bassi la barra scorre invece di coprire il badge dello zoom */
+    .map-ctl { top: 90px; max-height: calc(100dvh - var(--tab-h) - 206px); overflow-y: auto; scrollbar-width: none; }
     .panel-tab { display: none; }
     .zoom-badge { left: 12px; bottom: calc(var(--tab-h) + 84px); }
     #satellite-overlay { bottom: calc(var(--tab-h) + 70px); }
 }
-@media (max-width: 899px) and (max-height: 500px) { #panel.open { height: 80dvh; } }
+@media (max-width: 899px) and (max-height: 500px) {
+    #panel.open { height: 80dvh; }
+    /* telefono in orizzontale: la barra usa tutta l'altezza e il badge le si affianca */
+    .map-ctl { top: 8px; max-height: calc(100dvh - var(--tab-h) - 36px); }
+}
 /* desktop: la minimappa si apre nel tab Livelli, dopo le mappe di base */
 @media (min-width: 900px) { #satellite-overlay { position: relative; left: auto; right: auto; bottom: auto; width: 100%; height: clamp(140px, calc(100dvh - 745px), 313px); margin: 12px 0 0; /* 745px = intestazione + livelli + piede del pannello: il box riempie lo spazio che resta, senza scroll */ box-shadow: none; } }
 
@@ -675,6 +698,7 @@ body.panel-hidden .panel-tab .ic { transform: rotate(180deg); }
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
     color-scheme: dark;
+    --vetro: 80%; --riflesso: .34;
     --paper: #1B1813;
     --panel: #26221B;
     --ink: #F2EDE2;
@@ -693,6 +717,7 @@ body.panel-hidden .panel-tab .ic { transform: rotate(180deg); }
 }
 :root[data-theme="dark"] {
     color-scheme: dark;
+    --vetro: 80%; --riflesso: .34;
     --paper: #1B1813;
     --panel: #26221B;
     --ink: #F2EDE2;
@@ -848,3 +873,75 @@ body.panel-hidden .panel-tab .ic { transform: rotate(180deg); }
 .scheda-hdr h2.mono { font-size: clamp(15px, 4.6vw, 18px); }
 .sc-switch { flex: none; margin-left: 0; gap: 6px; padding: 0 4px; font-size: 12px; }
 .scheda-close { flex: none; width: 36px; margin: 0; }
+
+/* ===== PANNELLO A VETRO (stesso stile della barra strumenti): la mappa passa sotto e traspare ===== */
+#panel {
+    --lv: var(--riflesso);
+    --luce: inset 0 1.5px 0 rgb(255 255 255 / calc(.9 * var(--lv))), inset 1.5px 0 0 rgb(255 255 255 / calc(.5 * var(--lv))), inset 0 -1px 0 rgb(255 255 255 / calc(.35 * var(--lv)));
+    background: linear-gradient(160deg, rgb(255 255 255 / calc(.4 * var(--lv))), transparent 30%), color-mix(in srgb, var(--paper) calc(var(--vetro) - 25%), transparent);
+    -webkit-backdrop-filter: blur(9px) saturate(2.2); backdrop-filter: blur(9px) saturate(2.2);
+    box-shadow: inset -1.5px 0 0 rgb(255 255 255 / calc(.7 * var(--lv))), 8px 0 30px rgb(31 27 22 / .14);
+}
+#panel :is(.panel-head, .panel-foot) { background: color-mix(in srgb, var(--panel) calc(var(--vetro) - 20%), transparent); box-shadow: var(--luce); }
+#panel :is(.lyr-group, .info-tab details, .stamp) {
+    background: linear-gradient(160deg, rgb(255 255 255 / calc(.45 * var(--lv))), transparent 34%), color-mix(in srgb, var(--panel) calc(var(--vetro) - 7%), transparent);
+    border: 1px solid color-mix(in srgb, var(--panel) 70%, transparent); box-shadow: var(--luce), 0 6px 18px rgb(31 27 22 / .1), 0 1px 3px rgb(31 27 22 / .08);
+}
+#panel .lyr-group, #panel .info-tab details { border-radius: 20px; }
+#panel .lyr-row { border-radius: 18px; }
+#panel :is(.lyr-row, .tabs button, .info-tab summary):hover { background-color: rgb(240 160 48 / .18); }
+#panel .info-tab summary { border-radius: 19px; }
+#panel .tabs { border-bottom: 0; padding-bottom: 8px; }
+#panel .tabs button { border-bottom: 0; border-radius: 18px; }
+#panel .tabs button[aria-selected="true"] { background-color: #F0A030; color: var(--accent-ink); }
+.panel-tab {
+    background: color-mix(in srgb, var(--panel) var(--vetro), transparent); border-color: color-mix(in srgb, var(--panel) 70%, transparent); border-radius: 0 14px 14px 0;
+    -webkit-backdrop-filter: blur(14px) saturate(1.9) brightness(1.05); backdrop-filter: blur(14px) saturate(1.9) brightness(1.05);
+    box-shadow: inset 0 1.5px 0 rgb(255 255 255 / calc(.95 * var(--riflesso))), 0 10px 30px rgb(31 27 22 / .16), 0 2px 6px rgb(31 27 22 / .1);
+}
+@media (max-width: 899px) {
+    #panel, #panel.open { background: color-mix(in srgb, var(--paper) calc(var(--vetro) - 5%), transparent); }
+    #panel .panel-head { box-shadow: none; }
+    #panel .tabs { padding: 4px; }
+    #panel .tabs button { min-height: calc(var(--tab-h) - 9px); }
+}
+@supports not (backdrop-filter: blur(1px)) { #panel, #panel.open, .panel-tab { background: var(--paper); } }
+
+/* ===== SCHEDA (pannello destro) A VETRO: sta sopra la mappa; molto testo, quindi vetro più coprente della barra ===== */
+.scheda {
+    --lv: var(--riflesso);
+    background: color-mix(in srgb, var(--paper) 74%, transparent); border-color: color-mix(in srgb, var(--panel) 70%, transparent); border-radius: 24px;
+    -webkit-backdrop-filter: blur(18px) saturate(1.8) brightness(1.05); backdrop-filter: blur(18px) saturate(1.8) brightness(1.05);
+    box-shadow: inset 0 1.5px 0 rgb(255 255 255 / calc(.9 * var(--lv))), inset 1.5px 0 0 rgb(255 255 255 / calc(.5 * var(--lv))), 0 10px 30px rgb(31 27 22 / .2), 0 2px 6px rgb(31 27 22 / .1);
+}
+.scheda-hdr, .scheda-actions { background: color-mix(in srgb, var(--panel) var(--vetro), transparent); border-color: transparent; }
+.scheda-hdr { border-radius: 20px 20px 0 0; }
+.scheda-actions { border-radius: 0 0 23px 23px; }
+.scheda-body { padding: 8px 10px; }
+.scheda .sc-sec {
+    margin: 0 0 10px; padding: 12px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--panel) 70%, transparent);
+    background: linear-gradient(160deg, rgb(255 255 255 / calc(.45 * var(--lv))), transparent 34%), color-mix(in srgb, var(--panel) 68%, transparent);
+    box-shadow: inset 0 1.5px 0 rgb(255 255 255 / calc(.8 * var(--lv))), 0 6px 18px rgb(31 27 22 / .1), 0 1px 3px rgb(31 27 22 / .08);
+}
+.scheda .sc-det { border-radius: 12px; overflow: hidden; }
+.scheda .sc-det[open] > summary { background: rgb(240 160 48 / .18); }
+.scheda-close { border-radius: 50%; }
+.scheda-close:hover { background: rgb(240 160 48 / .22); }
+@media (max-width: 899px) { .scheda { border-radius: 24px 24px 0 0; } }
+@supports not (backdrop-filter: blur(1px)) { .scheda { background: var(--paper); } }
+
+/* scala e crediti in basso a sinistra restano fuori dal pannello */
+.maplibregl-ctrl-bottom-left { left: var(--panel-w); transition: left .25s ease; }
+
+/* barra strumenti a destra: si scosta insieme alla scheda, che entra ed esce scorrendo */
+.map-ctl { transition: right .25s ease; }
+.scheda { transition: transform .25s ease, display .25s allow-discrete; }
+.scheda[hidden] { transform: translateX(calc(100% + 24px)); }
+@starting-style { .scheda:not([hidden]) { transform: translateX(calc(100% + 24px)); } }
+@media (min-width: 900px) {
+    body:has(#scheda:not([hidden])) .map-ctl { right: min(min(460px, 100vw - 24px) + 24px, 100vw - var(--panel-w) - 60px); }
+}
+@media (max-width: 899px) {
+    .scheda[hidden] { transform: translateY(100%); }
+    @starting-style { .scheda:not([hidden]) { transform: translateY(100%); } }
+}
