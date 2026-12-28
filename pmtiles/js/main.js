@@ -144,3 +144,5 @@ try {
     console.error("Errore durante l'inizializzazione della mappa:", error);
     hideLoader();
 }
+
+if (self !== top) document.documentElement.classList.add('embed');
