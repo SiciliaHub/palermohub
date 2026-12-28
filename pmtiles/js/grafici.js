@@ -57,8 +57,6 @@ export function shapeSection(geom) {
 const feat = g => ({ type: 'Feature', properties: {}, geometry: g });
 const dedupeGeom = list => { const s = new Set(); return list.filter(f => { const k = JSON.stringify(f.geometry); return s.has(k) ? false : s.add(k); }); };
 
-export const PLACEHOLDER = '<section class="sc-sec" id="sc-async"><h3>' + '</h3><p class="sc-src">Calcolo zone e vincoli…</p></section>';
-
 export async function zoneVincoliSection(geom, selfId, sup_mq, zoneOmi) {
     const turf = await loadLib('turf');
     const m = state.map;
@@ -69,13 +67,15 @@ export async function zoneVincoliSection(geom, selfId, sup_mq, zoneOmi) {
         const t = setTimeout(fine, 8000);
         m.on('idle', fine);
     });
-    if (!pronte()) return sec('Zone, vincoli e intorno', 'map', '<p class="sc-src">Non calcolato: i dati della mappa sono ancora in caricamento. Clicca di nuovo sulla particella.</p>');
+    const vuoto = msg => ({ piano: `<p class="sc-src">${msg}</p>`, dim: '', intorno: '', zona: '', vincoli: 'non calcolato' });
+    if (!pronte()) return vuoto('Non calcolato: i dati della mappa sono ancora in caricamento. Clicca di nuovo sulla particella.');
     const q = sl => (m.getSource('prg') ? dedupeGeom(m.querySourceFeatures('prg', { sourceLayer: sl })) : []);
     // le tessere dei civici sono sfoltite (il conteggio cambierebbe con lo zoom): si usa l'indice completo
     await loadCiviciIndex(new URL('../civici_index.json', import.meta.url));
     const part = feat(geom);
     const tot = turf.area(part);
-    if (!tot) return '';
+    if (!tot) return vuoto('Geometria non leggibile.');
+    const scala = (Number(sup_mq) || tot) / tot; // i m² mostrati si riferiscono alla superficie della sintesi
     // area letta dai tile < sup_mq: particella tagliata, le percentuali valgono solo per il tratto caricato
     const parz = Number(sup_mq) > 0 && tot < Number(sup_mq) * 0.98;
     const nota = parz ? `<p class="sc-src">Particella tagliata dal bordo dei dati caricati: valori sul tratto visibile (${fmt(tot)} di ${fmt(sup_mq)} m²).</p>` : '';
@@ -106,6 +106,8 @@ export async function zoneVincoliSection(geom, selfId, sup_mq, zoneOmi) {
         resto -= ppeMq;
     }
     if (resto > tot * 0.01) items.push({ lbl: 'Non zonizzata / n.d.', mq: resto, pct: resto / tot * 100, color: '#bdbdbd' });
+    const zonaBreve = items.map(it => it.lbl.startsWith('Disciplinata') ? 'PPE ' + ppe[0][0] : it.lbl.startsWith('Non zonizzata') ? 'non zonizzata' : 'ZTO ' + it.lbl.split(' – ')[0]).join(' · ');
+    items.forEach(it => { it.mq *= scala; });
     const zonaHtml = items.length ? sec('Ripartizione per zona PRG', 'map', stacked(items) + (zto.length > 1 ? '<p class="sc-src">La particella ricade in più zone.</p>' : '') + nota, true) : '';
 
     // vincoli: areali + lineari (fascia 10 m dalla linea)
@@ -113,7 +115,7 @@ export async function zoneVincoliSection(geom, selfId, sup_mq, zoneOmi) {
     const va = somma(q('va'), p => p.tipo || 'Vincolo areale');
     const vl = somma(q('vl'), p => (p.TIPO || 'Vincolo lineare') + ' (fascia 10 m)', 10);
     const vinc = [...va, ...vl].sort((a, b) => b[1] - a[1]);
-    let vincHtml;
+    let vincHtml, vincBreve = parz ? 'nessuno nel tratto visibile' : 'nessuno';
     if (!vinc.length) {
         vincHtml = sec('Vincoli', 'shield', parz ? `<p class="sc-stato sc-ok">Nessun vincolo nel tratto visibile</p>${nota}` : '<p class="sc-stato sc-ok">Particella non vincolata</p>');
     } else {
@@ -128,15 +130,21 @@ export async function zoneVincoliSection(geom, selfId, sup_mq, zoneOmi) {
         const vincolata = Math.min(uni ? turf.area(uni) : vinc.reduce((t, [, a]) => t + a, 0), tot);
         const p = vincolata / tot * 100;
         const stato = p >= 99 ? 'interamente vincolata' : 'parzialmente vincolata';
+        vincBreve = `${pct(p)} vincolata · ${vinc.length} ${vinc.length === 1 ? 'tipo' : 'tipi'}`;
         const righe = vinc.map(([lbl, a]) => {
             const v = Math.min(a / tot * 100, 100);
             return `<li class="sc-row"><span>${esc(lbl)}</span><b>${pct(v)}</b><span class="sc-meter"><i style="width:${v}%"></i></span></li>`;
         }).join('');
         vincHtml = sec('Quota vincolata', 'shield', `<p class="sc-stato sc-warn">Particella ${stato}: ${pct(p)}</p>
             <ul class="sc-leg sc-rows">${righe}</ul>
-            <p class="sc-src">Libera da vincoli: ${fmt(tot - vincolata)} m² · ${pct(100 - p)}</p>${nota}`);
+            <p class="sc-src">Libera da vincoli: ${fmt((tot - vincolata) * scala)} m² · ${pct(100 - p)}</p>${nota}`);
     }
-    return (await distribuzioneSection(Number(sup_mq) || tot, selfId.split('/')[0], zto.map(([lbl]) => lbl.split(' – ')[0]), zoneOmi, selfId.split('/')[1])) + zonaHtml + vincHtml + intornoSection(turf, part, selfId);
+    return {
+        piano: zonaHtml + vincHtml,
+        dim: await distribuzioneSection(Number(sup_mq) || tot, selfId.split('/')[0], zto.map(([lbl]) => lbl.split(' – ')[0]), zoneOmi, selfId.split('/')[1]),
+        intorno: intornoSection(turf, part, selfId),
+        zona: zonaBreve, vincoli: vincBreve
+    };
 }
 
 // ---- posizione nella distribuzione delle superfici (dati di analisi_particelle.json) ----

@@ -3,7 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import { BASE_STYLES, DATA_CATASTO, layerStates, mqMobile, state } from './state.js';
 import {
     applyTheme, detectMobile, hideLoader, initA11y, initGallery, locateMe, openPanel, resetMapHome,
-    toggleFullscreen, togglePanel, toggleLegend, toggleSatelliteOverlay, toggleTheme, applyMapPadding } from './ui.js';
+    toggleFullscreen, togglePanel, toggleLegend, toggleSatelliteOverlay, toggleTheme, applyMapPadding, sizeScheda } from './ui.js';
 import { initializeMapLayers, initZoomSlider, toggleLayer, syncVincoliMain, updateZoomHints } from './layers.js';
 import { initSearch, searchByCivico, searchParticella, switchSearchMode } from './search.js';
 import { condividi, readUrl, startUrlSync } from './urlstate.js';
@@ -29,6 +29,7 @@ const ACTIONS = {
     share: el => condividi(el),
     toggleSatelliteOverlay: () => toggleSatelliteOverlay(),
     closeScheda: () => closeScheda(),
+    sizeScheda: () => sizeScheda(),
     togglePanel: () => togglePanel()
 };
 

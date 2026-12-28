@@ -1,7 +1,8 @@
 import * as maplibregl from 'maplibre-gl';
-import { buildInfoCard, openScheda } from './card.js';
+import { onMapClick } from './card.js';
+import { loadLib } from './pdf.js';
 import { state } from './state.js';
-import { closePanel, esc } from './ui.js';
+import { adattaPannello, closePanel, esc } from './ui.js';
 
 let civiciPromessa = null;
 export function loadCiviciIndex(url) {
@@ -30,6 +31,8 @@ function loadFogliIndex() {
     }
     return fogliPromessa;
 }
+
+const caricaCivici = () => loadCiviciIndex('civici_index.json');
 
 // attende che la mappa abbia finito di caricare le tessere (massimo 8 s)
 function waitIdle() {
@@ -120,7 +123,7 @@ export function switchSearchMode(mode) {
     });
 }
 
-export function searchByCivico() {
+export async function searchByCivico() {
     const odonimo = document.getElementById("odonimo").value.trim().toUpperCase();
     const civico = document.getElementById("civico-search").value.trim();
     const errorDiv = document.getElementById("search-error");
@@ -132,6 +135,7 @@ export function searchByCivico() {
 
     errorDiv.textContent = "";
     closeOdonimoDropdown();
+    await caricaCivici();
 
     // --- percorso veloce: indice JSON completo caricato ---
     if (state.civiciIndex) {
@@ -238,16 +242,15 @@ export async function searchParticella() {
     if (pdfTab) pdfTab.style.display = "flex";
     if (pdfCmd) pdfCmd.style.display = "flex";
 
-    // desktop: la scheda a destra copre la mappa, quindi lascia libero quel lato
-    state.map.fitBounds(bounds, { padding: state.isMobile ? 20 : { top: 60, bottom: 60, left: 50, right: 400 }, maxZoom: state.isMobile ? 16.5 : 17.5 });
-    if (state.map.getLayer("highlighted-polygon")) state.map.setFilter("highlighted-polygon", filtro);
-
-    openScheda({
-        particella: { foglio, particella, geometry },
-        html: buildInfoCard('Particella catastale', [{ lbl: 'Foglio', val: foglio }, { lbl: 'Particella', val: particella }], 'table-cells') +
-            '<p class="sc-src">Tocca la particella sulla mappa per vedere zonizzazione, vincoli e quotazioni OMI.</p>'
-    });
+    // stessa scheda del clic: porta la particella nello spazio libero e la "tocca" in un suo punto
     closePanel();
+    adattaPannello(true);
+    state.map.fitBounds(bounds, { padding: state.isMobile ? 20 : { top: 60, bottom: 60, left: 50, right: 500 }, maxZoom: state.isMobile ? 16.5 : 17.5 });
+    await waitIdle();
+    const turf = await loadLib('turf');
+    const [lng, lat] = turf.pointOnFeature({ type: 'Feature', properties: {}, geometry }).geometry.coordinates;
+    const lngLat = new maplibregl.LngLat(lng, lat);
+    await onMapClick({ lngLat, point: state.map.project(lngLat), vuole: { foglio, particella }, fermo: !state.isMobile });
     vibra([50, 30, 50]);
 }
 
@@ -262,6 +265,7 @@ export function initSearch() {
     enter('civico-search', searchByCivico);
 
     const odonimoInput = document.getElementById('odonimo');
+    odonimoInput?.addEventListener('focus', caricaCivici, { once: true });
     const dropdown = document.getElementById('odonimo-dropdown');
     if (odonimoInput) {
         odonimoInput.addEventListener('input', function () {

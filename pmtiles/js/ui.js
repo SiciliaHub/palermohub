@@ -127,15 +127,7 @@ export function toggleLegend(btn) {
 
 let isSatelliteOverlayOpen = false;
 
-// desktop: la minimappa sta nel tab Livelli (dopo le mappe di base); su mobile il pannello si chiude, quindi torna flottante nel body
 const wideMq = matchMedia('(min-width: 900px)');
-const dockSatellite = () => {
-    const o = document.getElementById('satellite-overlay');
-    const home = document.getElementById('layer-panel');
-    if (o && home) (wideMq.matches ? home : document.body).appendChild(o);
-};
-dockSatellite();
-wideMq.addEventListener('change', dockSatellite);
 let satelliteMap = null;
 let syncSatellite = null;
 
@@ -222,6 +214,20 @@ export function togglePanel() {
     b.setAttribute('aria-expanded', hidden ? 'false' : 'true');
     b.title = b.ariaLabel = hidden ? 'Mostra pannello' : 'Nascondi pannello';
     applyMapPadding(250);
+}
+
+// tra 900 e 1200px pannello e scheda insieme non lasciano mappa: il pannello si chiude finche' c'e' la scheda
+let chiusoPerScheda = false;
+export function adattaPannello(scheda) {
+    const nascosto = document.body.classList.contains('panel-hidden');
+    if (scheda && !nascosto && innerWidth >= 900 && innerWidth < 1200) { togglePanel(); chiusoPerScheda = true; applyMapPadding(); }
+    else if (!scheda && chiusoPerScheda) { chiusoPerScheda = false; if (nascosto) { togglePanel(); applyMapPadding(); } }
+}
+
+// telefono: la scheda ha tre altezze
+export function sizeScheda() {
+    const el = document.getElementById('scheda');
+    el.dataset.h = { media: 'piena', piena: 'min', min: 'media' }[el.dataset.h] || 'media';
 }
 
 export function toggleFullscreen() {

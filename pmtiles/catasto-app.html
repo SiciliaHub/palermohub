@@ -112,14 +112,6 @@
                         <span class="lyr-ico ico-ctc" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="icons.svg#i-ruler-combined"/></svg></span><span class="lyr-name">Carta tecnica 2k</span><span class="lyr-swatch sw-ctc" aria-hidden="true"></span><span class="lyr-radio" aria-hidden="true"></span>
                     </button>
                 </div>
-        <!-- Minimappa satellitare -->
-        <div id="satellite-overlay">
-            <div class="satellite-controls">
-                <button type="button" class="satellite-btn" data-action="toggleSatelliteOverlay" title="Chiudi" aria-label="Chiudi la minimappa">×</button>
-            </div>
-            <div id="satellite-map"></div>
-            <div class="crosshair-minimap"></div>
-        </div>
             </div>
 
             <!-- Ricerca -->
@@ -211,15 +203,9 @@
                             <li><strong>Quotazioni OMI</strong>: ogni zona ha una barra per la vendita (&euro;/m&sup2;) e una per l'affitto: la barra copre l'intervallo minimo&ndash;massimo. La percentuale è il rendimento lordo stimato (affitto annuo diviso valore).</li>
                         </ul>
                         <figure class="guida-fig"><a href="guida/08b_scheda_intorno.jpg" target="_blank" rel="noopener" title="Apri l'immagine intera"><img src="guida/08b_scheda_intorno.jpg" loading="lazy" width="680" height="2952" alt="Scorrendo la scheda: Intorno e vincolo areale"></a><figcaption>Scorrendo la scheda: Intorno e vincolo areale</figcaption></figure>
-                        <h3><svg class="ic" aria-hidden="true" focusable="false"><use href="icons.svg#i-circle-half-stroke"/></svg>Semplificare la scheda</h3>
-                        <p>Troppi dettagli? In alto a destra nella scheda c'è l'interruttore <strong>Essenziale</strong>.</p>
-                        <ol>
-                            <li>Clicca una particella sulla mappa: si apre la scheda.</li>
-                            <li>Attiva <strong>Essenziale</strong> (diventa arancione; da tastiera: <kbd>Tab</kbd> e <kbd>Spazio</kbd>).</li>
-                            <li>Restano i dati di base: territorio, particella, vincoli e quotazioni. Spariscono forma, confronto delle dimensioni, ripartizione per zona, intorno e grafici OMI.</li>
-                            <li>Per rivedere tutto, disattiva l'interruttore. La scelta resta salvata nel browser e vale anche per le schede successive.</li>
-                        </ol>
-                        <figure class="guida-fig"><a href="guida/09_scheda_essenziale.jpg" target="_blank" rel="noopener" title="Apri l'immagine intera"><img src="guida/09_scheda_essenziale.jpg" loading="lazy" width="680" height="1392" alt="La scheda con Essenziale attivo: solo i dati di base"></a><figcaption>La scheda con Essenziale attivo: solo i dati di base</figcaption></figure>
+                        <h3><svg class="ic" aria-hidden="true" focusable="false"><use href="icons.svg#i-circle-half-stroke"/></svg>Sintesi e sezioni</h3>
+                        <p>In cima alla scheda trovi la <strong>sintesi</strong>: superficie, piano, vincoli e quotazione OMI. I dettagli sono nelle sezioni <em>Piano e vincoli</em>, <em>Quotazioni OMI</em>, <em>Forma e dimensione</em> e <em>Intorno e territorio</em>: toccale per aprirle.</p>
+                        <p>Su telefono il pulsante con la doppia freccia cambia l'altezza della scheda.</p>
                         <h3><svg class="ic" aria-hidden="true" focusable="false"><use href="icons.svg#i-magnifying-glass"/></svg>Cercare</h3>
                         <figure class="guida-fig"><a href="guida/04_ricerca.jpg" target="_blank" rel="noopener" title="Apri l'immagine intera"><img src="guida/04_ricerca.jpg" loading="lazy" width="896" height="560" alt="Il tab Cerca: foglio e particella, oppure via e civico"></a><figcaption>Il tab Cerca: foglio e particella, oppure via e civico</figcaption></figure>
                         <ol>
@@ -371,12 +357,21 @@
     </div>
     <div class="zoom-badge" aria-live="off">Zoom <span id="zoom-level-display">12</span></div>
 
+    <!-- Minimappa satellitare -->
+    <div id="satellite-overlay">
+        <div class="satellite-controls">
+            <button type="button" class="satellite-btn" data-action="toggleSatelliteOverlay" title="Chiudi" aria-label="Chiudi la minimappa">×</button>
+        </div>
+        <div id="satellite-map"></div>
+        <div class="crosshair-minimap"></div>
+    </div>
+
     <!-- Scheda particella / punto -->
     <div id="scheda" class="scheda" role="dialog" aria-labelledby="scheda-title" hidden>
         <div class="scheda-handle" aria-hidden="true"></div>
         <header class="scheda-hdr">
             <h2 id="scheda-title" tabindex="-1"></h2>
-            <label class="sc-switch" title="Mostra solo le informazioni essenziali"><input type="checkbox" id="scheda-semplice" role="switch"><span class="lyr-sw" aria-hidden="true"></span><span>Essenziale</span></label>
+            <button type="button" class="scheda-size" aria-label="Cambia altezza della scheda" title="Cambia altezza" data-action="sizeScheda">&#8597;</button>
             <button type="button" class="scheda-close" aria-label="Chiudi scheda" data-action="closeScheda">&times;</button>
         </header>
         <div class="scheda-body" id="scheda-body"></div>
