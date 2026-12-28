@@ -1,6 +1,6 @@
 # Piano: pannelli sinistro e destro di `catasto-app.html`
 
-Data: 28 dicembre 2026. Stato: **Fase 1 fatta** (branch `pannelli-fase1`, non pubblicata); Fasi 2 e 3 da fare. La tabella dei problemi descrive lo stato prima della Fase 1.
+Data: 28 dicembre 2026. Stato: **Fasi 1 e 2 fatte** (branch `pannelli-fase2`, che contiene anche la fase 1; non pubblicato); Fase 3 da fare. La tabella dei problemi descrive lo stato iniziale.
 
 Base: critica in un solo contesto (senza sub-agent) e prove in Chrome headless a 1440×800, 1280×700, 1024×700 e 390×780, tema chiaro. Non provati: tema scuro, screen reader, prestazioni.
 
@@ -55,51 +55,27 @@ Peso aggiuntivo a zoom 17: circa 120 KB di tessere civici e OMI, più l'indice c
 
 Non provati: screen reader, telefono reale, clic con più civici sovrapposti.
 
-### Rimasto aperto
-
-1. A zoom alto (19) area, particelle entro 100 m e zone sono calcolate solo sulle tessere visibili: 1395 m² invece di 1598, 121 particelle invece di 209.
-2. La scheda aperta dalla ricerca foglio/particella mostra solo foglio e particella e invita a toccare la mappa.
-3. `loadCiviciIndex` non è mai chiamata dalla ricerca: la ricerca per via usa le tessere finché un clic su una particella non carica l'indice.
-
 ---
 
-## Fase 2: layout
+## Fase 2: layout (fatta)
 
-### 2.1 Pannello destro (scheda)
+- Scheda: sintesi in cima (superficie, piano, vincoli, OMI), quattro sezioni richiudibili, PDF e SISTER su una riga. Tolto l'interruttore "Essenziale"; guida aggiornata nel testo.
+- La ricerca foglio/particella apre la stessa scheda del clic.
+- La mappa si sposta se la particella è coperta o lo zoom supera 17,5; le tessere spezzate vengono riunite. A zoom 19: 1596 m² e 209 particelle entro 100 m, come a zoom 17.
+- Tra 900 e 1199px il pannello sinistro si chiude mentre la scheda è aperta.
+- Minimappa fuori dal pannello, in basso a sinistra.
+- Telefono: pulsante per tre altezze.
+- La ricerca per via carica l'indice civici.
+- Scelta diversa dal piano: nessun padding destro permanente, la mappa si muove solo quando serve.
 
-```
-┌ F.131 · P.1118                    ✕ ┐
-│ 1596 m²  · PPE Centro Storico       │  sintesi sempre visibile
-│ ● Nessun vincolo                    │
-│ OMI Bxx  min–max €/m²               │
-├─────────────────────────────────────┤
-│ ▸ Piano e vincoli                   │  richiudibili
-│ ▸ Quotazioni OMI                    │
-│ ▸ Forma e dimensione                │
-│ ▸ Intorno · Territorio              │
-├─────────────────────────────────────┤
-│ [ PDF ]  [ SISTER Fg.131 P.1118 ]   │  una riga
-│ Palermo Digital Twin ↗              │  link
-└─────────────────────────────────────┘
-```
+Verificato in Chrome headless, tema chiaro: 1440, 1024 e 390px, ricerca, punto senza particella, PDF.
 
-- `<details>` nativi al posto dell'interruttore "Essenziale"; aggiornare la guida.
-- Un solo valore di superficie (oggi 1596 e 1598 m²).
-- Foglio e particella non ripetuti nel corpo.
-- Mobile: tre altezze (sintesi, metà, piena), con un pulsante, senza gesture da scrivere a mano.
+Da fare:
+- rifare le immagini della guida (mostrano la scheda vecchia; `guida/09_scheda_essenziale.jpg` non è più usata);
+- controllare su un dispositivo reale il tempo del PDF (6-30 s in headless con rendering software, non confrontabili);
+- non provati: tema scuro della nuova scheda, screen reader, telefono reale.
 
-### 2.2 Mappa e scheda (problemi 4 e 5)
-
-- `applyMapPadding`: aggiungere `right` quando la scheda è aperta.
-- Sotto 1200px: all'apertura della scheda si chiude il pannello sinistro, che torna alla chiusura.
-
-Accettazione: a 1280px e 1024px la particella cliccata resta visibile.
-
-### 2.3 Minimappa (problema 6)
-
-Spostare `#satellite-overlay` fuori da `#layer-panel` e tenerlo flottante anche su desktop. Elimina `dockSatellite` (`js/ui.js:131-138`) e il calcolo `100dvh - 745px` nel CSS.
-
-Accettazione: si apre con qualunque tab e a pannello chiuso.
+---
 
 ## Fase 3: rifinitura
 
