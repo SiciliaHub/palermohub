@@ -1,6 +1,6 @@
 # Piano: pannelli sinistro e destro di `catasto-app.html`
 
-Data: 28 dicembre 2026. Stato: **Fasi 1 e 2 fatte** (branch `pannelli-fase2`, che contiene anche la fase 1; non pubblicato); Fase 3 da fare. La tabella dei problemi descrive lo stato iniziale.
+Data: 28 dicembre 2026. Stato: **Fasi 1, 2 e 3 fatte** (branch `pannelli-fase2`; non unito al ramo principale). La tabella dei problemi descrive lo stato iniziale.
 
 Base: critica in un solo contesto (senza sub-agent) e prove in Chrome headless a 1440×800, 1280×700, 1024×700 e 390×780, tema chiaro. Non provati: tema scuro, screen reader, prestazioni.
 
@@ -71,47 +71,35 @@ Non provati: screen reader, telefono reale, clic con più civici sovrapposti.
 Verificato in Chrome headless, tema chiaro: 1440, 1024 e 390px, ricerca, punto senza particella, PDF.
 
 Da fare:
-- rifare le immagini della guida (mostrano la scheda vecchia; `guida/09_scheda_essenziale.jpg` non è più usata);
 - controllare su un dispositivo reale il tempo del PDF (6-30 s in headless con rendering software, non confrontabili);
 - non provati: tema scuro della nuova scheda, screen reader, telefono reale.
 
 ---
 
-## Fase 3: rifinitura
+## Fase 3: rifinitura (fatta)
 
-### 3.1 Pannello sinistro
+- Testata compatta; data del catasto nel piè di pannello. Pannello a 360px (`--panel-full`), nascosto anche alla tastiera.
+- Mappe di base in cima, su una riga (Mappa, Aerea, CTC). Tolti i badge "Nuovo".
+- Tecnica unita a Info. Guida lunga, note su PMTiles, PDF e novità in `guida.html` (galleria in `js/guida.js`).
+- La guida si apre dentro l'app, in una finestra con `guida.html` in iframe (Esc chiude prima la galleria, poi la guida). Immagini rifatte.
+- Foto aerea e minimappa: `maxzoom: 17`. Il SITR risponde con una scacchiera sotto circa 1 m per pixel (difetto precedente alla fase 3; limite del server forse recente: se torna la foto a risoluzione piena, togliere la riga in `js/layers.js` e `js/ui.js`).
+- Frecce, Inizio e Fine sui tab e sulle mappe di base.
+- Interruttore `#C26A00`; pulsanti a 44px; vetro di pannello e scheda all'82% (`--panel-vetro`).
+- Schermi bassi (zoom 200%): la scheda usa tutta l'altezza.
 
-```
-┌ Catasto e PRG di Palermo            ┐  testata compatta
-│ [Livelli]  [Cerca]  [Info]          │
-├─────────────────────────────────────┤
-│ Base: (Mappa)(Aerea)(CTC)           │  in cima, una riga
-│ Urbanistica                         │
-│ Catasto e valori                    │
-├─────────────────────────────────────┤
-│ OpenDataSicilia · dati Set 2026     │
-└─────────────────────────────────────┘
-```
+Verificato in Chrome headless: 1440×800, 1280×700, 1024×700, 720×400 (equivale a zoom 200% su 1440×800), 390×780, 320×640; tema chiaro e scuro; tastiera sui tab e sulle basi; app in `prg_part_catastali.html`; nessun errore JavaScript.
 
-- Unire Tecnica a Info (crediti e ringraziamenti sono doppi). *Da confermare.*
-- Guida lunga e immagini in una pagina a parte. *Da confermare.*
-- Togliere i badge "Nuovo".
-- Larghezza 340–360px (`--panel-w`; correggere anche `translateX(-410px)`).
+- Scheda aperta da ricerca e da clic a 1440, 1280, 1024 (chiaro) e 1440 (scuro): non si sovrappone alla barra strumenti; a 1024 il pannello si chiude e poi si riapre.
+- Foto aerea a zoom 19 vista sulla mappa principale: il pannello resta leggibile.
+- Contrasto calcolato nel caso peggiore (nero o bianco sotto il vetro): testo secondario 4,5:1 (chiaro) e 4,6:1 (scuro); interruttore acceso 3,9 e 4,0, spento 4,1 e 3,6.
+- Lighthouse, app: accessibilità 100, best practices 96 (404 delle tessere raster PPE senza dati, su `palermohub.github.io/PRG2004/ppe/`).
 
-### 3.2 Accessibilità e resa
-
-- Frecce e roving `tabindex` sui tab principali.
-- Interruttore acceso con contrasto almeno 3:1 (bordo scuro o arancio più scuro).
-- Pulsanti a 44px (miglioramento touch: 36px è già conforme ad AA).
-- Vetro più opaco; misurare contrasto sopra la mappa e costo del blur.
-
-### 3.3 Verifica finale
-
-Tastiera, zoom 200%, larghezza 320px, tema scuro, Lighthouse.
+Da fare:
+- non provati: screen reader, telefono reale, costo del blur (in headless il rendering è software), tempo del PDF su un dispositivo reale.
 
 ---
 
-## Decisioni aperte
+## Decisioni prese
 
 | Domanda | Proposta |
 |---|---|

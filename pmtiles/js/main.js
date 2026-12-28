@@ -2,8 +2,8 @@
 import * as maplibregl from 'maplibre-gl';
 import { BASE_STYLES, DATA_CATASTO, layerStates, mqMobile, state } from './state.js';
 import {
-    applyTheme, detectMobile, hideLoader, initA11y, initGallery, locateMe, openPanel, resetMapHome,
-    toggleFullscreen, togglePanel, toggleLegend, toggleSatelliteOverlay, toggleTheme, applyMapPadding, sizeScheda } from './ui.js';
+    applyTheme, detectMobile, hideLoader, initA11y, locateMe, openPanel, resetMapHome,
+    toggleFullscreen, togglePanel, toggleLegend, toggleSatelliteOverlay, toggleTheme, applyMapPadding, sizeScheda, openGuida } from './ui.js';
 import { initializeMapLayers, initZoomSlider, toggleLayer, syncVincoliMain, updateZoomHints } from './layers.js';
 import { initSearch, searchByCivico, searchParticella, switchSearchMode } from './search.js';
 import { condividi, readUrl, startUrlSync } from './urlstate.js';
@@ -26,6 +26,8 @@ const ACTIONS = {
     // analisi.js (grafici e dati) si scarica solo al primo clic
     openAnalisi: () => import('./analisi.js').then(m => m.openAnalisi()),
     closeAnalisi: () => document.getElementById('analisi').close(),
+    openGuida: () => openGuida(),
+    closeGuida: () => document.getElementById('guida').close(),
     share: el => condividi(el),
     toggleSatelliteOverlay: () => toggleSatelliteOverlay(),
     closeScheda: () => closeScheda(),
@@ -47,7 +49,6 @@ function initActions() {
 }
 
 function initPage() {
-    initGallery();
     initActions();
     initA11y();
     initSearch();
