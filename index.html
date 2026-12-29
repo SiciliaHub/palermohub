@@ -399,5 +399,55 @@
     </script>
 <!-- popup 200 mappe - Fine-->
 
+<!-- popup auguri 2027 - Inizio -->
+    <script>
+    (function() {
+        // Visibile fino al 7 gennaio 2027 compreso (ora del visitatore)
+        if (new Date() > new Date('2027-01-07T23:59:59')) return;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                var overlay = document.createElement('div');
+                overlay.id = 'auguri-popup';
+                overlay.setAttribute('role', 'dialog');
+                overlay.setAttribute('aria-modal', 'true');
+                overlay.setAttribute('aria-label', 'Auguri per il 2027 da OpenDataSicilia');
+                overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;z-index:10000;';
+                overlay.innerHTML =
+                    '<div style="position:relative;width:min(92vw,85vh,720px);">' +
+                    '<video muted playsinline preload="auto" poster="legend/augurio-2027.jpg" src="legend/augurio-2027.mp4" style="display:block;width:100%;aspect-ratio:1/1;border-radius:8px;background:#060b18;"></video>' +
+                    '<button type="button" aria-label="Chiudi" title="Chiudi" style="position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;border:none;background:#fff;color:#000;font-size:22px;line-height:40px;padding:0;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.4);">&times;</button>' +
+                    '</div>';
+                document.body.appendChild(overlay);
+
+                var video = overlay.querySelector('video');
+                var closeBtn = overlay.querySelector('button');
+                var timer;
+                function close() {
+                    clearTimeout(timer);
+                    document.removeEventListener('keydown', onKey);
+                    overlay.remove();
+                }
+                function onKey(e) { if (e.key === 'Escape') close(); }
+
+                closeBtn.addEventListener('click', close);
+                overlay.addEventListener('click', function(e) { if (e.target === overlay) close(); });
+                document.addEventListener('keydown', onKey);
+                video.addEventListener('ended', function() { timer = setTimeout(close, 3000); });
+                closeBtn.focus();
+
+                video.muted = true;
+                // Con "riduci movimento" o autoplay bloccato: copertina e comandi, parte solo a richiesta
+                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    video.controls = true;
+                } else {
+                    video.play().catch(function() { video.controls = true; });
+                }
+            }, 1500);
+        });
+    })();
+    </script>
+<!-- popup auguri 2027 - Fine -->
+
 </body>
 </html>
